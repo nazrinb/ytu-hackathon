@@ -56,6 +56,27 @@ The AI tutor, the natural voice, voice commands and account sync use features of
 
 To run those features on your own hosting, replace the `use("sample")` (AI), `use("dictation")` (speech to text) and `use("db")` (sync) calls in the script with your own backend, for example the Anthropic API and the Web Speech API.
 
+## Repository layout
+
+| Path | What it is |
+|---|---|
+| `index.html` | The whole app: markup, styles and script in one file |
+| `tests/check_syntax.py` | Checks the app's script parses (needs Node) |
+| `tests/smoke_test.py` | Opens the app in headless Chromium at desktop and phone widths, in light and dark, plays a full lesson by keyboard, opens every view, and fails on script errors or sideways scrolling |
+| `docs/screenshots/` | Screenshots made by the smoke test |
+| `claude-artifact/capabilities.json` | The Claude artifact features the published version turns on (AI, voice, dictation, saving) |
+
+## Development
+
+```bash
+pip install -r requirements-dev.txt
+python -m playwright install chromium
+python tests/check_syntax.py
+python tests/smoke_test.py
+```
+
+![Home screen](docs/screenshots/home-desktop-light.png)
+
 ## Colours
 
 | Role | Light | Dark |
