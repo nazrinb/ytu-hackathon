@@ -3,17 +3,18 @@
   "url": "https://claude.ai/artifact/AnNGD68ZuPvmwdryNDphYR",
   "runtime_contract": "0.2.101",
   "capabilities": {
-    "sample": {},
+    "sample": { "images": true },
     "tts": {},
     "dictation": {},
     "db": {},
     "user": {}
   },
   "what_each_does": {
-    "sample": "Asks Claude: AI tutor chat, Explain with AI, coach note, weekly plan",
+    "sample": "Asks Claude: AI tutor chat, Explain with AI, coach note, weekly plan; images: true lets the tutor read photos",
     "tts": "Natural Claude voice for spoken guidance (falls back to the browser's speechSynthesis)",
     "dictation": "Speech to text for voice commands and spoken tutor questions",
     "db": "Saves each learner's progress privately at data/users/<id>/profile",
     "user": "Gives the learner id used for that private save path"
-  }
+  },
+  "note": "Inside Claude the page cannot reach other servers, so Meta Muse runs only through server/server.js."
 }

@@ -276,18 +276,18 @@ kbd{font:inherit;font-size:.78em;border:1.5px solid currentColor;border-radius:6
 .msg .tx{white-space:pre-wrap}
 .msg.user{background:var(--acc);color:var(--on-acc);align-self:flex-end;border-bottom-right-radius:4px}
 .msg.ai{background:var(--bg);border:1.5px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
-.ask{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;margin-top:14px;align-items:end}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;margin-top:14px;align-items:end}
 .in{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg);font-size:1rem;resize:vertical}
 .in:focus{border-color:var(--ink)}
 .presets{display:grid;gap:10px;margin-top:12px}
 .presets button{text-align:left;white-space:normal;justify-content:flex-start;border-radius:16px;font-weight:700}
 @media(max-width:820px){.chat{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.ask{grid-template-columns:minmax(0,1fr) auto}.ask textarea{grid-column:1/-1}}
+@media(max-width:560px){.ask{grid-template-columns:repeat(3,minmax(0,1fr))}.ask textarea{grid-column:1/-1}}
 </style>
 <section id="v-tutor" class="view" aria-labelledby="h-tutor" hidden>
   <div class="wrap pad">
-    <div class="pagehead"><div><h1 id="h-tutor" tabindex="-1">AI tutor</h1><p class="mute">Ask about any lesson, get a quiz, or plan your study. Answers are short, spoken aloud, and know your progress.</p></div></div>
-    <p class="panel ai-off" hidden>AI help isn't available in this view. Open Sixdot from Claude to use the tutor.</p>
+    <div class="pagehead"><div><h1 id="h-tutor" tabindex="-1">AI tutor</h1><p class="mute">Ask about any lesson, get a quiz, or plan your study. Add a photo of a worksheet, sign or letter and the tutor reads it aloud.</p><p class="sm" id="ai-engine" style="margin-top:6px"></p></div></div>
+    <p class="panel ai-off" hidden>AI help isn't available in this view. Open Sixdot inside Claude, or run the Sixdot server with a Meta Muse key, to use the tutor.</p>
     <div class="chat ai">
       <div class="panel">
         <div class="log" id="t-log" role="log" aria-live="off" aria-label="Conversation with the tutor">
@@ -296,9 +296,12 @@ kbd{font:inherit;font-size:.78em;border:1.5px solid currentColor;border-radius:6
         <form class="ask" id="t-form">
           <label class="sr" for="t-in">Your question</label>
           <textarea class="in" id="t-in" rows="2" placeholder="Type a question, then press Enter"></textarea>
+          <button type="button" class="btn" id="t-photo-b" aria-label="Add a photo to read aloud">Photo</button>
+          <input type="file" id="t-photo" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
           <button type="button" class="btn" id="t-mic" aria-pressed="false" aria-label="Speak your question"><svg class="i"><use href="#i-mic"/></svg></button>
           <button type="submit" class="btn pri">Send</button>
         </form>
+        <p class="row sm" id="t-img" hidden style="margin-top:10px"><span id="t-img-n"></span><button type="button" class="btn" id="t-img-x" style="min-height:40px">Remove photo</button></p>
       </div>
       <div class="panel">
         <h2>Try asking</h2>
@@ -328,7 +331,7 @@ pre{overflow-x:auto;background:var(--bg);border:1.5px solid var(--line);border-r
 </style>
 <section id="v-device" class="view" aria-labelledby="h-device" hidden>
   <div class="wrap pad">
-    <div class="pagehead"><div><h1 id="h-device" tabindex="-1">Learning device</h1><p class="mute">Your device shows each question in braille, sends key presses back as answers, and reports touch timing so Sixdot can learn how you learn.</p></div><button class="btn pri" id="b-dev">Connect device</button></div>
+    <div class="pagehead"><div><h1 id="h-device" tabindex="-1">Learning device</h1><p class="mute">Your device shows each question in braille, sends key presses back as answers, and reports touch timing so Sixdot can learn how you learn.</p></div><div class="row"><button class="btn" id="b-usb" hidden>Connect USB device</button><button class="btn pri" id="b-dev">Connect simulated device</button></div></div>
     <div class="dev">
       <div class="panel">
         <h2>Braille display</h2>
@@ -353,7 +356,7 @@ pre{overflow-x:auto;background:var(--bg);border:1.5px solid var(--line);border-r
       <div class="panel"><h2>Event log</h2><ul class="evlog" id="evlog" role="log" aria-live="off" aria-label="Device events"></ul></div>
       <div class="panel">
         <h2>Connect your hardware</h2>
-        <p class="sm" style="margin-top:8px">This preview simulates the device. Your hardware bridge talks to Sixdot with small JSON messages in both directions:</p>
+        <p class="sm" style="margin-top:8px">Plug in the Sixdot device and choose Connect USB device, or use the simulation. Any other bridge, such as a Bluetooth helper, talks to Sixdot with the same small JSON messages:</p>
         <pre id="api"></pre>
         <div class="row"><button class="btn" id="b-copy-api">Copy code</button><span id="copy-msg" role="status" class="sm"></span></div>
       </div>
@@ -393,6 +396,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <div class="set"><label class="lab" for="s-voice">Voice<span id="voice-note">Natural voice</span></label><select class="in" id="s-voice"><option value="airy">Airy</option><option value="buttery">Buttery</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select></div>
         <div class="set"><label class="lab" for="s-rate">Speaking speed<span>Say "faster" or "slower" any time</span></label><div class="row"><input type="range" id="s-rate" min="0.7" max="1.5" step="0.1"><output id="o-rate" for="s-rate">1.0×</output></div></div>
         <div class="set"><div class="lab" id="l-auto">Move on automatically<span>Goes to the next question 3 seconds after feedback</span></div><button class="sw" role="switch" id="s-auto" aria-labelledby="l-auto">Off</button></div>
+        <div class="set"><div class="lab" id="l-earcon">Sound cues<span>A rising chime when you are right, a low tone when not, a tick when the page changes</span></div><button class="sw" role="switch" id="s-earcon" aria-labelledby="l-earcon">On</button></div>
         <h2 style="margin-top:26px">Seeing the screen</h2>
         <div class="set"><fieldset><legend>Text size</legend><div class="seg"><label><input type="radio" name="size" value="1" id="sz1">Standard</label><label><input type="radio" name="size" value="1.25" id="sz2">Large</label><label><input type="radio" name="size" value="1.5" id="sz3">Extra large</label></div></fieldset></div>
         <div class="set"><div class="lab" id="l-hc">High contrast<span>Pure black with white text and yellow highlights</span></div><button class="sw" role="switch" id="s-hc" aria-labelledby="l-hc">Off</button></div>
@@ -403,6 +407,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
           <h2>About you</h2>
           <div class="set"><label class="lab" for="s-name">Your name</label><input class="in" id="s-name" autocomplete="given-name" maxlength="40"></div>
           <div class="set"><label class="lab" for="s-goal">Daily goal</label><select class="in" id="s-goal"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option></select></div>
+          <div class="set"><label class="lab" for="s-engine">AI engine<span id="engine-note">Who answers the tutor, coach and photo reading</span></label><select class="in" id="s-engine"><option value="auto">Automatic</option><option value="claude">Claude</option><option value="muse">Meta Muse Spark</option></select></div>
           <p class="sm mute" id="store" style="margin-top:12px">Progress is saved on this device.</p>
         </div>
         <div class="panel">
@@ -427,7 +432,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .heard .dot{width:12px;height:12px;border-radius:50%;background:var(--bad);animation:pulse 1s infinite alternate;flex:none}
 @keyframes pulse{to{opacity:.3}}
 </style>
-<footer class="foot"><div class="wrap">Sixdot prototype. Lessons, voice and AI tutor work here; the learning device is simulated until your hardware bridge connects.</div></footer>
+<footer class="foot"><div class="wrap">Sixdot prototype. The AI tutor runs on Claude or Meta Muse Spark; connect the learning device over USB or use the simulation.</div></footer>
 <div class="heard" id="heard" hidden><span class="dot"></span><span id="heard-t">Listening…</span></div>
 <div class="sr" id="sr" aria-live="polite" aria-atomic="true"></div>
 <dialog id="dlg" aria-labelledby="dlg-h"><h2 id="dlg-h">Shortcuts and voice commands</h2><table class="keys2" id="keys-d"></table><p class="sm mute" style="margin:14px 0">Voice: say "what can I say" to hear every command.</p><button class="btn pri" id="dlg-x">Close</button></dialog>
@@ -482,7 +487,7 @@ const VOICE_HELP='You can say: go home, open lessons, start braille, start maths
 
 /* ---------- state ---------- */
 const KEY='sixdot-v1';
-function defaults(){return{name:'',goal:20,intro:true,sample:false,set:{speak:true,focusRead:false,voice:'airy',rate:1,scale:1,hc:false,calm:false,auto:false},skills:{braille:{lvl:1,m:0},math:{lvl:1,m:0},words:{lvl:1,m:0},science:{lvl:1,m:0}},misses:{},sessions:[]}}
+function defaults(){return{name:'',goal:20,intro:true,sample:false,set:{speak:true,focusRead:false,voice:'airy',rate:1,scale:1,hc:false,calm:false,auto:false,earcon:true,engine:'auto'},skills:{braille:{lvl:1,m:0},math:{lvl:1,m:0},words:{lvl:1,m:0},science:{lvl:1,m:0}},misses:{},sessions:[]}}
 function merge(x){const d=defaults();if(!x||typeof x!=='object')return d;const sk={};for(const c of COURSES){const v=(x.skills||{})[c.id];sk[c.id]=v&&typeof v.lvl==='number'?{lvl:v.lvl,m:+v.m||0}:d.skills[c.id]}
  return{...d,...x,set:{...d.set,...(x.set||{})},skills:sk,misses:x.misses&&typeof x.misses==='object'?x.misses:{},sessions:Array.isArray(x.sessions)?x.sessions:[]}}
 function seed(st){let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;const hrs=[8,9,10,15,16,19,20,21];
@@ -507,6 +512,12 @@ function sysSpeak(text){try{const ss=window.speechSynthesis;if(!ss)return;ss.can
 function speak(text,o={}){if(!text)return;if(o.live!==false)announce(text);if(!S.set.speak||dState==='listening')return;const t=String(text).slice(0,1990);
  if(tts){tts.speak(t,{voice:S.set.voice,rate:S.set.rate}).catch(e=>{if(e&&e.code==='not_granted'){tts=null;sysSpeak(t);syncAccess()}})}else sysSpeak(t)}
 function stopSpeech(){try{if(tts)Promise.resolve(tts.stop()).catch(()=>{})}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- sound cues ---------- */
+let actx=null;
+const EAR={ok:[[660,0,.14],[990,.12,.22]],bad:[[220,0,.34,'triangle']],nav:[[520,0,.07]],done:[[523,0,.15],[659,.13,.15],[784,.26,.32]],listen:[[880,0,.09]]};
+function tone(seq){if(!S.set.earcon)return;try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();const t0=actx.currentTime+.01;
+ for(const[f,st,d,type]of seq){const o=actx.createOscillator(),g=actx.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,t0+st);g.gain.exponentialRampToValueAtTime(.22,t0+st+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+st+d);o.connect(g);g.connect(actx.destination);o.start(t0+st);o.stop(t0+st+d+.05)}}catch(e){}}
 
 /* ---------- braille drawing ---------- */
 const POS={1:[18,18],2:[18,45],3:[18,72],4:[42,18],5:[42,45],6:[42,72]};
@@ -549,27 +560,48 @@ function profileText(){const p=stats();return `Name: ${S.name||'not given'}. Cor
 
 /* ---------- AI ---------- */
 const SYS='You are the AI tutor inside Sixdot, a learning app for blind and low-vision learners. Everything you write is read aloud by a voice, so write plain sentences with no markdown, bullet symbols, tables or emoji. Describe things through touch, sound and words rather than sight. Keep answers under 120 words unless asked for more. Be warm, encouraging and specific. For braille, name dots by number: dots 1, 2, 3 run down the left column and dots 4, 5, 6 down the right. When quizzing, ask one question at a time and wait for the answer. Reply in the language the learner writes in.';
-async function askAI(input,onText){if(!ai)throw{code:'unavailable'};const r=await ai(input,{cache:false,onText:onText?({text})=>onText(text):undefined});return(r&&r.text)||''}
+let muse=null,museKnown=false,claudeKnown=false,claudeImages=false;
+const ENGINE_NAME={claude:'Claude',muse:'Meta Muse Spark'};
+function engine(){const p=S.set.engine||'auto';if(p==='claude'&&ai)return'claude';if(p==='muse'&&muse)return'muse';return ai?'claude':muse?'muse':null}
+const toMsgs=input=>typeof input==='string'?[{role:'user',content:input}]:input;
+async function askAI(input,onText,img){const eng=engine();if(!eng)throw{code:'unavailable'};
+ if(eng==='claude'){const o={cache:false,onText:onText?({text})=>onText(text):undefined};if(img&&claudeImages)o.images=[img.blob];const r=await ai(input,o);return(r&&r.text)||''}
+ const res=await fetch('api/muse/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:toMsgs(input),image:img?img.url:undefined})});
+ let j=null;try{j=await res.json()}catch(e){}
+ if(!res.ok)throw{code:res.status===429?'rate_limited':'unavailable',message:j&&j.error};
+ const text=String((j&&j.text)||'').trim();if(onText)onText(text);return text}
 function aiErr(e){if(e&&e.code==='not_granted'){ai=null;syncAI()}return e&&e.code==='rate_limited'?'The AI is busy right now. Please try again in a minute.':e&&e.code==='not_granted'?'AI help was turned off for this page.':'The AI could not answer just now. Please try again.'}
-function syncAI(){$$('.ai').forEach(e=>{e.hidden=!ai&&aiKnown});$$('.ai-off').forEach(e=>{e.hidden=!!ai||!aiKnown})}
-let aiKnown=false;
+function syncAI(){const known=claudeKnown&&museKnown,eng=engine();$$('.ai').forEach(e=>{e.hidden=!eng&&known});$$('.ai-off').forEach(e=>{e.hidden=!!eng||!known});
+ $('#ai-engine').textContent=eng?`Answers by ${ENGINE_NAME[eng]}`:'';syncAccess();syncVoice()}
 async function aiInto(box,prompt,btn){if(btn&&btn.dataset.busy)return;if(btn)btn.dataset.busy='1';box.textContent='Thinking…';announce('Thinking');
  try{const out=await askAI(prompt,t=>{box.textContent=t});box.textContent=out;speak(out,{live:false});announce(out)}catch(e){box.textContent=aiErr(e);speak(box.textContent)}finally{if(btn)delete btn.dataset.busy}}
 
 /* ---------- device ---------- */
 const dev={on:false,sim:true,battery:86,fw:'1.4.2',dwell:[],presses:0,hes:0,text:'',cells:[],log:[]};
 function devLog(dir,text){dev.log.unshift({t:hhmm(new Date()),dir,text});dev.log=dev.log.slice(0,30);if(cur==='device')renderEvlog()}
-function devOut(msg){if(!dev.on)return;if(msg.type==='braille'){dev.text=msg.text;dev.cells=toCells(msg.text);renderSlab()}
- devLog('out',msg.type==='braille'?`Show braille: ${msg.text||'(clear)'}`:`Vibrate: ${msg.pattern}`);try{window.dispatchEvent(new CustomEvent('sixdot:out',{detail:{...msg,cells:msg.type==='braille'?toCells(msg.text):undefined}}))}catch(e){}}
+function devOut(msg){if(!dev.on)return;const detail={...msg};if(msg.type==='braille'){detail.cells=toCells(msg.text);dev.text=msg.text;dev.cells=detail.cells;renderSlab()}
+ devLog('out',msg.type==='braille'?`Show braille: ${msg.text||'(clear)'}`:`Vibrate: ${msg.pattern}`);
+ if(sWriter)sWriter.write(JSON.stringify(detail)+'\n').catch(()=>{});
+ try{window.dispatchEvent(new CustomEvent('sixdot:out',{detail}))}catch(e){}}
+let port=null,sReader=null,sWriter=null;
+async function connectSerial(){if(port){await closeSerial();speak('USB device disconnected.');return}
+ try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});const enc=new TextEncoderStream();enc.readable.pipeTo(port.writable).catch(()=>{});sWriter=enc.writable.getWriter();
+  dev.on=true;dev.sim=false;devLog('in','USB device connected');renderDevice();renderHome();speak('USB learning device connected.');serialRead();if(L&&!L.done)devOut({type:'braille',text:L.qs[L.i].dev||''})}
+ catch(e){port=null;sWriter=null;speak(e&&e.name==='NotFoundError'?'No device was chosen.':'The USB device could not be opened here. Open Sixdot from its own web address in Chrome or Edge to use USB.')}}
+async function serialRead(){const dec=new TextDecoderStream();port.readable.pipeTo(dec.writable).catch(()=>{});sReader=dec.readable.getReader();let buf='';
+ try{for(;;){const{value,done}=await sReader.read();if(done)break;buf+=value;let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).trim();buf=buf.slice(i+1);if(line){try{ingest(JSON.parse(line))}catch(e){}}}if(buf.length>4096)buf=''}}catch(e){}
+ if(port){await closeSerial();speak('The USB device was disconnected.')}}
+async function closeSerial(){const p=port;port=null;try{if(sReader)await sReader.cancel()}catch(e){}try{if(sWriter)await sWriter.close()}catch(e){}sReader=null;sWriter=null;
+ await new Promise(r=>setTimeout(r,50));try{if(p)await p.close()}catch(e){}dev.on=false;devLog('out','USB device disconnected');renderDevice();renderHome()}
 function ingest(ev){if(!ev||typeof ev!=='object')return;const t=String(ev.type||'');
  if(t==='hello'){dev.on=true;dev.sim=false;dev.fw=String(ev.firmware||dev.fw).slice(0,12);devLog('in','Device said hello');renderDevice();speak('Your learning device is connected.');return}
  if(!dev.on)return;
- if(t==='key'){dev.presses++;const k=String(ev.key);devLog('in',`Key ${k}`);if(L&&!L.done){if(/^[1-4]$/.test(k))answer(+k-1,'device');else if(k==='repeat')repeatQ();else if(k==='next')next();else if(k==='exit')exitLesson()}else if(k==='next'){go('learn')}renderDevice()}
+ if(t==='key'){dev.presses++;const k=String(ev.key);devLog('in',`Key ${k}`);if(L&&!L.done){if(/^[1-4]$/.test(k))answer(+k-1,'device');else if(k==='repeat')repeatQ();else if(k==='next')next();else if(k==='exit')exitLesson()}else if(k==='next'){startLesson(L?L.c:rec())}else if(k==='repeat'){speak(INTRO[cur]())}renderDevice()}
  else if(t==='touch'){const ms=Math.max(0,+ev.ms||0);dev.dwell.push(ms);dev.dwell=dev.dwell.slice(-60);devLog('in',`Touch on cell ${(+ev.cell||0)+1}: ${(ms/1000).toFixed(1)} s`);renderDevice()}
  else if(t==='status'){if(ev.battery!=null)dev.battery=Math.max(0,Math.min(100,+ev.battery||0));if(ev.firmware)dev.fw=String(ev.firmware).slice(0,12);devLog('in','Status update');renderDevice()}}
 window.Sixdot={ingest};
 window.addEventListener('message',e=>{const d=e.data;if(d&&d.source==='sixdot-device')ingest(d)});
-function toggleDevice(){if(dev.on){dev.on=false;devLog('out','Disconnected');speak('Device disconnected.')}else{dev.on=true;dev.sim=true;devLog('in','Connected: Sixdot tactile reader, simulated');speak('Device connected. It will show each question in braille.');if(L&&!L.done)devOut({type:'braille',text:L.qs[L.i].dev||''})}renderDevice();renderHome()}
+function toggleDevice(){if(port){closeSerial();return}if(dev.on){dev.on=false;devLog('out','Disconnected');speak('Device disconnected.')}else{dev.on=true;dev.sim=true;devLog('in','Connected: Sixdot tactile reader, simulated');speak('Device connected. It will show each question in braille.');if(L&&!L.done)devOut({type:'braille',text:L.qs[L.i].dev||''})}renderDevice();renderHome()}
 setInterval(()=>{if(dev.on&&dev.sim&&dev.battery>5){dev.battery--;if(cur==='device')renderDevice()}},180000);
 
 /* ---------- lesson ---------- */
@@ -587,7 +619,7 @@ function renderQ(){const q=L.qs[L.i],n=L.qs.length;L.answered=false;L.qStart=Dat
 function repeatQ(){if(!L||L.done)return;const q=L.qs[L.i];speak(`${q.say||q.prompt} ${q.options.map((o,i)=>`${i+1}: ${o}.`).join(' ')}`)}
 let autoT=null;
 function answer(i,src){if(!L||L.done||L.answered||i<0||i>3)return;const q=L.qs[L.i];if(i>=q.options.length)return;L.answered=true;
- const ms=Date.now()-L.qStart,ok=i===q.answer;L.res.push({id:q.id,ok,ms,pick:i});
+ const ms=Date.now()-L.qStart,ok=i===q.answer;tone(ok?EAR.ok:EAR.bad);L.res.push({id:q.id,ok,ms,pick:i});
  const m=S.misses[q.id];if(!ok)S.misses[q.id]={n:(m?m.n:0)+1,label:q.label,c:q.c};else if(m){m.n--;if(m.n<=0)delete S.misses[q.id]}
  if(dev.on){const dw=Math.round(ms*(.45+Math.random()*.3));if(dev.sim&&src!=='device'){dev.dwell.push(dw);dev.dwell=dev.dwell.slice(-60);devLog('in',`Touch time ${(dw/1000).toFixed(1)} s`)}if(ms>8000)dev.hes++;devOut({type:'haptic',pattern:ok?'one short buzz':'two short buzzes'});devOut({type:'braille',text:q.devAfter||''})}
  $$('#pl-opts .opt').forEach((b,j)=>{b.setAttribute('aria-disabled','true');if(j===q.answer){b.classList.add('ok');b.querySelector('.tag').textContent='Correct'}if(j===i&&!ok){b.classList.add('bad');b.querySelector('.tag').textContent='Your answer'}});
@@ -602,7 +634,7 @@ function finish(){const n=L.res.length,k=L.res.filter(r=>r.ok).length,ms=Math.ro
  S.sessions.push({d:ymd(now),h:now.getHours(),c:L.c,n,k,ms,min});if(S.sessions.length>160)S.sessions=S.sessions.slice(-160);
  const sk=S.skills[L.c],acc=k/n;sk.m=Math.round((sk.m*.6+acc*.4)*100)/100;let msg;
  if(acc>=.84&&sk.lvl<3){sk.lvl++;msg=`Great work. You moved up to level ${sk.lvl}.`}else if(acc<.5&&sk.lvl>1){sk.lvl--;msg=`Next round will be at level ${sk.lvl} to build your confidence.`}else msg=`You stay at level ${sk.lvl}. ${acc>=.67?'One more strong round moves you up.':'Keep practising; missed items will come back.'}`;
- L.done=true;save();$('#pl-bar').style.width='100%';
+ L.done=true;save();tone(EAR.done);$('#pl-bar').style.width='100%';
  $('#pl-run').hidden=true;$('#pl-sum').hidden=false;$('#sum-score').textContent=`${k} of ${n}`;
  const txt=`You answered ${k} of ${n} correctly, taking ${(ms/1000).toFixed(1)} seconds per question on average. ${msg}`;$('#sum-txt').textContent=txt;$('#sum-h').focus();
  speak(`Round complete. ${txt} Press Enter to practise again.`);$('#b-again').focus({preventScroll:true});devOut({type:'braille',text:`${k} ${n}`});renderAllData()}
@@ -657,12 +689,15 @@ function renderSlab(){const cells=dev.on?dev.cells:[];$('#slab-cells').innerHTML
  $('#slab-name').textContent=dev.sim?'Sixdot tactile reader (simulated)':'Your Sixdot device'}
 function renderEvlog(){$('#evlog').innerHTML=dev.log.length?dev.log.map(e=>`<li><span>${esc(e.t)}</span><span class="dir">${e.dir==='in'?'In':'Out'}</span><span>${esc(e.text)}</span></li>`).join(''):'<li><span></span><span></span><span class="mute">Connect the device to see what it sends and receives.</span></li>'}
 function renderDevice(){const pill=$('#dev-pill');pill.textContent=dev.on?'Device on':'Device off';pill.classList.toggle('on',dev.on);
- $('#b-dev').textContent=dev.on?'Disconnect device':'Connect device';$('#b-dev').classList.toggle('pri',!dev.on);
+ const usb=$('#b-usb');usb.hidden=!('serial' in navigator);usb.textContent=port?'Disconnect USB device':'Connect USB device';usb.disabled=dev.on&&!port;
+ $('#b-dev').hidden=!!port;$('#b-dev').textContent=dev.on?'Disconnect device':'Connect simulated device';$('#b-dev').classList.toggle('pri',!dev.on);
  const avg=dev.dwell.length?(dev.dwell.reduce((a,b)=>a+b,0)/dev.dwell.length/1000).toFixed(1)+' s':'–';
- $('#dev-kv').innerHTML=[['Connection',dev.on?(dev.sim?'Simulated':'Live'):'Not connected'],['Battery',dev.on?dev.battery+'%':'–'],['Firmware',dev.on?dev.fw:'–'],['Average touch time',avg],['Key presses',String(dev.presses)],['Long pauses (over 8 s)',String(dev.hes)]].map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+ $('#dev-kv').innerHTML=[['Connection',dev.on?(dev.sim?'Simulated':port?'USB, live':'Live'):'Not connected'],['Battery',dev.on?dev.battery+'%':'–'],['Firmware',dev.on?dev.fw:'–'],['Average touch time',avg],['Key presses',String(dev.presses)],['Long pauses (over 8 s)',String(dev.hes)]].map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
  renderSlab();renderEvlog();$$('.slab .keys button').forEach(b=>b.disabled=!dev.on)}
 function syncAccess(){const s=S.set;const sw=(id,v)=>{const e=$(id);e.setAttribute('aria-checked',String(v));e.textContent=v?'On':'Off'};
- sw('#s-speak',s.speak);sw('#s-focus',s.focusRead);sw('#s-auto',s.auto);sw('#s-hc',s.hc);sw('#s-calm',s.calm);
+ sw('#s-speak',s.speak);sw('#s-focus',s.focusRead);sw('#s-auto',s.auto);sw('#s-hc',s.hc);sw('#s-calm',s.calm);sw('#s-earcon',s.earcon);
+ const se=$('#s-engine');se.value=s.engine||'auto';se.options[1].disabled=!ai;se.options[2].disabled=!muse;
+ const eng=engine();$('#engine-note').textContent=eng?`Now using ${ENGINE_NAME[eng]}${muse?'':'. Meta Muse needs the Sixdot server'}`:'No AI engine is reachable here';
  $('#s-voice').value=s.voice;$('#s-voice').disabled=!tts;$('#voice-note').textContent=tts?'Natural Claude voice':'Uses your device’s system voice here';
  $('#s-rate').value=s.rate;$('#o-rate').textContent=(+s.rate).toFixed(1)+'×';
  const sz={'1':'#sz1','1.25':'#sz2','1.5':'#sz3'}[String(s.scale)]||'#sz1';$(sz).checked=true;
@@ -690,13 +725,13 @@ $('#presets').innerHTML=PRESETS.map(p=>`<button class="btn" data-ask="${esc(p)}"
 
 /* ---------- routing ---------- */
 const VIEWS=['home','learn','progress','tutor','device','access'];
-const INTRO={home:()=>`Home. ${$('#h-home').textContent}. ${$('#home-next').textContent} Press Enter to start.`,learn:()=>`Lessons. ${COURSES.map(c=>`${c.name}, level ${S.skills[c.id].lvl}`).join('. ')}. Tab to a course and press Enter, or say start braille.`,progress:()=>`Progress. ${$('#h-progress').textContent}. ${coachText(stats())}`,tutor:()=>'AI tutor. Type your question and press Enter, or press the microphone and speak.',device:()=>`Learning device. ${dev.on?'Connected.':'Not connected. Press Connect device to start.'}`,access:()=>'Accessibility settings. Change speech, voice, speed, text size and contrast here.'};
+const INTRO={home:()=>`Home. ${$('#h-home').textContent}. ${$('#home-next').textContent} Press Enter to start.`,learn:()=>`Lessons. ${COURSES.map(c=>`${c.name}, level ${S.skills[c.id].lvl}`).join('. ')}. Tab to a course and press Enter, or say start braille.`,progress:()=>`Progress. ${$('#h-progress').textContent}. ${coachText(stats())}`,tutor:()=>'AI tutor. Type your question and press Enter, press the microphone and speak, or add a photo to have it read aloud.',device:()=>`Learning device. ${dev.on?'Connected.':'Not connected. Press Connect device to start.'}`,access:()=>'Accessibility settings. Change speech, voice, speed, text size and contrast here.'};
 let first=true;
 function show(v){if(!VIEWS.includes(v))v='home';cur=v;$$('.view').forEach(s=>{s.hidden=s.id!=='v-'+v});$$('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  if(v==='home')renderHome();if(v==='progress')renderProgress();if(v==='device')renderDevice();if(v==='access')syncAccess();
  if(v==='learn'){if(pendingStart&&L){pendingStart=false;showPlayer();return}if(L&&!L.done){$('#course-list').hidden=true;$('#player').hidden=false}else{L=null;$('#player').hidden=true;$('#course-list').hidden=false;renderCourses()}}
  if(first){first=false;return}
- window.scrollTo(0,0);const h=$('#h-'+v);if(h)h.focus({preventScroll:true});speak(INTRO[v](),{live:true})}
+ tone(EAR.nav);window.scrollTo(0,0);const h=$('#h-'+v);if(h)h.focus({preventScroll:true});speak(INTRO[v](),{live:true})}
 function go(v){if(location.hash==='#'+v)show(v);else location.hash=v}
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
@@ -729,18 +764,61 @@ function command(raw){const t=String(raw).toLowerCase().replace(/[.,!?]/g,'').tr
  if(/where am i|read (this |the )?page/.test(t))return speak(INTRO[cur]());
  if(cur==='tutor')return sendTutor(raw);
  speak(`I heard: ${raw}. Say "what can I say" to hear the commands.`)}
-function startVoice(target){if(!dict){speak('Voice input is not available here. It works in Chrome and in the Claude desktop app. Every feature also works with the keyboard.');return}
- if(dState==='listening'){const tg=dTarget;dict.stop().then(()=>{if(tg==='tutor')sendTutor()}).catch(()=>{});return}
- dTarget=target;stopSpeech();dict.start().catch(e=>{heard('',false);if(e&&e.code==='not_granted'){dict=null;speak('Microphone access was declined, so voice input is off. You can keep using the keyboard.')}});heard(target==='tutor'?'Listening for your question…':'Listening for a command…')}
+/* Voice input: Claude dictation, else Meta Muse Voice Transcribe through the Sixdot server, else the browser's own recognition */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let recorder=null,sr=null;
+function voiceEngine(){if(dict)return'claude';if(muse&&muse.transcribe&&navigator.mediaDevices&&window.isSecureContext)return'muse';if(SR)return'browser';return null}
+function syncVoice(){const off=String(!voiceEngine());$('#b-voice').setAttribute('aria-disabled',off);$('#t-mic').setAttribute('aria-disabled',off)}
+function vFinal(text){text=String(text||'').trim();if(!text)return;if(dTarget==='command'){dTarget='none';stopListening();heard(text);command(text)}else if(dTarget==='tutor'){const ta=$('#t-in');ta.value=(ta.value+' '+text).trim()}}
+function vState(on){dState=on?'listening':'idle';$('#b-voice').setAttribute('aria-pressed',String(on&&dTarget==='command'));$('#t-mic').setAttribute('aria-pressed',String(on&&dTarget==='tutor'));if(!on)setTimeout(()=>{if(dState!=='listening')heard('',false)},900)}
+function stopListening(){if(sr){try{sr.stop()}catch(e){}return Promise.resolve()}if(recorder)return recorder.stop();if(dict)return dict.stop().catch(()=>{});return Promise.resolve()}
+function startVoice(target){const ve=voiceEngine();if(!ve){speak('Voice input is not available in this browser. Every feature also works with the keyboard.');return}
+ if(dState==='listening'){const tg=dTarget;stopListening().then(()=>{if(tg==='tutor')sendTutor()});return}
+ dTarget=target;stopSpeech();
+ if(ve==='claude'){dict.start().catch(e=>{vState(false);heard('',false);if(e&&e.code==='not_granted'){dict=null;syncVoice();speak('Microphone access was declined, so voice input is off. You can keep using the keyboard.')}})}
+ else if(ve==='browser'){try{sr=new SR();sr.lang=navigator.language||'en-US';sr.interimResults=true;sr.continuous=target==='tutor';
+  sr.onresult=ev=>{let fin='',part='';for(let i=ev.resultIndex;i<ev.results.length;i++){const r=ev.results[i];if(r.isFinal)fin+=r[0].transcript;else part+=r[0].transcript}if(part)heard(part);if(fin)vFinal(fin)};
+  sr.onerror=ev=>{if(ev.error==='not-allowed')speak('Microphone access was declined, so voice input is off.')};sr.onend=()=>{sr=null;vState(false)};sr.start();vState(true)}catch(e){sr=null;vState(false);speak('Voice input could not start.');return}}
+ else recordMuse(target);
+ tone(EAR.listen);heard(target==='tutor'?'Listening for your question…':'Listening for a command…')}
+function encodeWav(chunks,inRate,outRate){let len=0;for(const c of chunks)len+=c.length;const all=new Float32Array(len);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}
+ const ratio=inRate/outRate,n=Math.floor(len/ratio),pcm=new Int16Array(n);
+ for(let i=0;i<n;i++){const a=Math.floor(i*ratio),b=Math.min(len,Math.floor((i+1)*ratio));let v;if(b<=a)v=all[Math.min(a,len-1)];else{let s=0;for(let k=a;k<b;k++)s+=all[k];v=s/(b-a)}v=Math.max(-1,Math.min(1,v));pcm[i]=v<0?v*0x8000:v*0x7fff}
+ const buf=new ArrayBuffer(44+n*2),dv=new DataView(buf),w=(p,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(p+i,s.charCodeAt(i))};
+ w(0,'RIFF');dv.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,outRate,true);dv.setUint32(28,outRate*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,n*2,true);
+ new Int16Array(buf,44).set(pcm);return new Uint8Array(buf)}
+function b64(u8){let s='';for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s)}
+async function recordMuse(target){let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}})}catch(e){heard('',false);speak('Microphone access was declined, so voice input is off.');return}
+ const ctx=new(window.AudioContext||window.webkitAudioContext)(),src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,1,1),chunks=[],t0=Date.now(),maxMs=target==='tutor'?60000:8000;
+ let voiced=false,quiet=0,stopped=false,resolveStop;const done=new Promise(r=>{resolveStop=r});
+ proc.onaudioprocess=ev=>{if(stopped)return;const d=new Float32Array(ev.inputBuffer.getChannelData(0));chunks.push(d);let s=0;for(let i=0;i<d.length;i++)s+=d[i]*d[i];
+  if(Math.sqrt(s/d.length)>.02){voiced=true;quiet=0}else if(voiced)quiet+=d.length/ctx.sampleRate;
+  if((target==='command'&&voiced&&quiet>1.2)||Date.now()-t0>maxMs)finish()};
+ src.connect(proc);proc.connect(ctx.destination);
+ async function finish(){if(stopped)return done;stopped=true;recorder=null;try{proc.disconnect();src.disconnect()}catch(e){}stream.getTracks().forEach(t=>t.stop());const rate=ctx.sampleRate;ctx.close().catch(()=>{});vState(false);
+  if(!voiced){heard('',false);resolveStop();return done}
+  heard('Working out what you said…');
+  try{const r=await fetch('api/muse/transcribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:b64(encodeWav(chunks,rate,16000)),format:'wav'})});
+   const j=await r.json().catch(()=>null);const text=String((j&&j.text)||'').trim();if(r.ok&&text){heard(text);vFinal(text)}else speak('Sorry, I did not catch that. Please try again.')}
+  catch(e){speak('Voice input failed. Please try again.')}
+  resolveStop();return done}
+ recorder={stop:finish};vState(true)}
 
 /* ---------- tutor ---------- */
 const chat=[];let tBusy=false;
 function addMsg(role,text){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=`<p class="who">${role==='user'?'You':'Tutor'}</p><p class="tx"></p>`;const tx=d.querySelector('.tx');tx.textContent=text;$('#t-log').appendChild(d);$('#t-log').scrollTop=$('#t-log').scrollHeight;return tx}
-async function sendTutor(text){text=String(text??$('#t-in').value).trim();if(!text||tBusy)return;$('#t-in').value='';
- if(!ai){addMsg('ai',aiKnown?'AI help is not available in this view.':'The tutor is still starting. Please try again in a moment.');return}
- chat.push({role:'user',content:text});addMsg('user',text);const b=addMsg('ai','Thinking…');tBusy=true;$('#t-log').setAttribute('aria-busy','true');announce('Tutor is thinking');
+let pendingImg=null;
+function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('decode'))};im.src=u})}
+async function prepImage(file){let bmp;try{bmp=await createImageBitmap(file)}catch(e){bmp=await loadImg(file)}const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bmp.width*sc));c.height=Math.max(1,Math.round(bmp.height*sc));
+ c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',.85);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return{url,blob,name:file.name}}
+function clearImg(){pendingImg=null;$('#t-img').hidden=true}
+async function sendTutor(text){text=String(text??$('#t-in').value).trim();const img=pendingImg;
+ if(!text&&img)text='Please read any text in this photo aloud, word for word. Then briefly describe what else is in the picture.';
+ if(!text||tBusy)return;
+ if(!engine()){addMsg('ai',claudeKnown&&museKnown?'AI help is not available in this view.':'The tutor is still starting. Please try again in a moment.');return}
+ $('#t-in').value='';clearImg();
+ chat.push({role:'user',content:text});addMsg('user',img?`${text}\n(Photo: ${img.name})`:text);const b=addMsg('ai','Thinking…');tBusy=true;$('#t-log').setAttribute('aria-busy','true');announce('Tutor is thinking');
  let rec=chat.slice(-12);while(rec.length&&rec[0].role!=='user')rec=rec.slice(1);const msgs=rec.map((m,i)=>i===0?{role:'user',content:`${SYS}\n\nLearner profile: ${profileText()}\n\nLearner: ${m.content}`}:m);
- try{const out=await askAI(msgs,t=>{b.textContent=t;$('#t-log').scrollTop=$('#t-log').scrollHeight});b.textContent=out;chat.push({role:'assistant',content:out});speak('Tutor says: '+out)}
+ try{const out=await askAI(msgs,t=>{b.textContent=t;$('#t-log').scrollTop=$('#t-log').scrollHeight},img);b.textContent=out;chat.push({role:'assistant',content:out});speak('Tutor says: '+out)}
  catch(e){b.textContent=aiErr(e);chat.pop();speak(b.textContent)}finally{tBusy=false;$('#t-log').setAttribute('aria-busy','false')}}
 
 /* ---------- events ---------- */
@@ -750,14 +828,19 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,[data-sta
  if(t.dataset.ask){go('tutor');return sendTutor(t.dataset.ask)}
  if(t.dataset.k){ingest({type:'key',key:t.dataset.k});return}
  if(t.classList.contains('clear-sample')){S.sessions=S.sessions.filter(s=>!s.sample);for(const k of Object.keys(S.misses))if(S.sample)delete S.misses[k];if(!S.sessions.length)S.skills=defaults().skills;S.sample=false;save();renderAllData();speak('Sample history cleared. Your own rounds will build your pattern from here.');return}
- if(t.classList.contains('sw')){const map={'s-speak':'speak','s-focus':'focusRead','s-auto':'auto','s-hc':'hc','s-calm':'calm'};const k=map[t.id];if(!k)return;S.set[k]=!S.set[k];if(k==='speak'&&!S.set.speak)stopSpeech();applySettings();syncAccess();save();speak(`${t.closest('.set').querySelector('.lab').firstChild.textContent.trim()} ${S.set[k]?'on':'off'}.`)}});
+ if(t.classList.contains('sw')){const map={'s-speak':'speak','s-focus':'focusRead','s-auto':'auto','s-hc':'hc','s-calm':'calm','s-earcon':'earcon'};const k=map[t.id];if(!k)return;S.set[k]=!S.set[k];if(k==='speak'&&!S.set.speak)stopSpeech();applySettings();syncAccess();save();speak(`${t.closest('.set').querySelector('.lab').firstChild.textContent.trim()} ${S.set[k]?'on':'off'}.`)}});
 $('#b-resume').addEventListener('click',()=>startLesson($('#b-resume').dataset.c||'braille'));
 $('#b-exit').addEventListener('click',exitLesson);$('#b-next').addEventListener('click',next);$('#b-repeat').addEventListener('click',repeatQ);$('#b-explain').addEventListener('click',explainAI);
 $('#b-again').addEventListener('click',()=>{const c=L?L.c:'braille';startLesson(c)});$('#b-back').addEventListener('click',()=>{L=null;$('#player').hidden=true;$('#course-list').hidden=false;renderCourses();$('#h-learn').focus();speak(INTRO.learn())});
-$('#b-dev').addEventListener('click',toggleDevice);$('#b-dev-home').addEventListener('click',toggleDevice);
+$('#b-dev').addEventListener('click',toggleDevice);$('#b-usb').addEventListener('click',connectSerial);$('#b-dev-home').addEventListener('click',toggleDevice);
 $('#b-voice').addEventListener('click',()=>startVoice('command'));$('#t-mic').addEventListener('click',()=>startVoice('tutor'));
 $('#b-speak').addEventListener('click',()=>{S.set.speak=!S.set.speak;if(!S.set.speak)stopSpeech();syncAccess();save();if(S.set.speak)speak('Spoken guidance on.');else announce('Spoken guidance off.')});
 $('#t-form').addEventListener('submit',e=>{e.preventDefault();sendTutor()});
+$('#t-photo-b').addEventListener('click',()=>{const eng=engine();if(eng==='claude'&&!claudeImages){speak('Photo reading is not available with this AI engine here.');return}if(!eng){speak('Photo reading needs an AI engine, and none is reachable here.');return}$('#t-photo').click()});
+$('#t-photo').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+ try{pendingImg=await prepImage(f);$('#t-img-n').textContent=`Photo attached: ${f.name}`;$('#t-img').hidden=false;$('#t-in').focus();speak('Photo attached. Press Send to hear it read aloud, or type a question about it first.')}
+ catch(err){speak('That photo could not be opened. Try a JPEG or PNG picture.')}});
+$('#t-img-x').addEventListener('click',()=>{clearImg();$('#t-in').focus();announce('Photo removed.')});
 $('#t-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendTutor()}});
 $('#b-coach').addEventListener('click',()=>aiInto($('#coach-ai'),`${SYS}\n\nLearner profile: ${profileText()}\n\nAs their coach, give today's plan in three short spoken sentences: what to practise, for how long, and one encouraging note based on their pattern.`,$('#b-coach')));
 $('#b-plan').addEventListener('click',()=>aiInto($('#plan-out'),`${SYS}\n\nLearner profile: ${profileText()}\n\nWrite a one-week plan. Exactly seven lines, Monday to Sunday, each starting with the day name and a colon, each under 18 words. Use their best time of day, their daily goal, and their most-missed items. Plain text only.`,$('#b-plan')));
@@ -765,6 +848,7 @@ $('#b-export').addEventListener('click',()=>{const data=JSON.stringify({exported
  navigator.clipboard.writeText(data).then(()=>{$('#export-msg').textContent='Copied. Paste it into your analysis tool or backend.';speak('Learning data copied.',{live:false})}).catch(()=>{$('#export-msg').textContent='Copying was blocked here.'})});
 $('#b-copy-api').addEventListener('click',()=>{navigator.clipboard.writeText($('#api').textContent).then(()=>{$('#copy-msg').textContent='Copied.'}).catch(()=>{$('#copy-msg').textContent='Copying was blocked; select the code and copy it.'})});
 $('#b-test').addEventListener('click',()=>{const was=S.set.speak;S.set.speak=true;speak(`Hello${S.name?' '+S.name:''}. This is how I will sound when I read your lessons.`);S.set.speak=was});
+$('#s-engine').addEventListener('change',e=>{S.set.engine=e.target.value;save();syncAI();const eng=engine();speak(eng?`AI engine: ${ENGINE_NAME[eng]}.`:'No AI engine is available.')});
 $('#s-voice').addEventListener('change',e=>{S.set.voice=e.target.value;save();speak('This is my new voice.')});
 $('#s-rate').addEventListener('input',e=>{S.set.rate=+e.target.value;$('#o-rate').textContent=S.set.rate.toFixed(1)+'×'});
 $('#s-rate').addEventListener('change',()=>{save();speak('This is my speed now.')});
@@ -797,11 +881,9 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
 
 /* ---------- capabilities ---------- */
 use('tts').then(t=>{tts=t;syncAccess()});
-use('sample').then(s=>{ai=s;aiKnown=true;syncAI()});
-use('dictation').then(d=>{dict=d;if(!d){$('#b-voice').setAttribute('aria-disabled','true');$('#t-mic').setAttribute('aria-disabled','true');return}
- d.onPartial(({text})=>heard(text||'Listening…'));
- d.onFinal(({text})=>{if(dTarget==='command'){dTarget='none';d.stop().catch(()=>{});heard(text);command(text)}else if(dTarget==='tutor'){const ta=$('#t-in');ta.value=(ta.value+' '+text).trim()}});
- d.onState(({state})=>{dState=state;const on=state==='listening';$('#b-voice').setAttribute('aria-pressed',String(on&&dTarget==='command'));$('#t-mic').setAttribute('aria-pressed',String(on&&dTarget==='tutor'));if(!on)setTimeout(()=>heard('',false),900)})});
+use('sample').then(s=>{ai=s;claudeKnown=true;if(s&&s.limits)Promise.resolve(s.limits()).then(l=>{claudeImages=!!(l&&l.images)}).catch(()=>{});syncAI()});
+fetch('api/muse/status',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.chat)muse={chat:true,transcribe:!!j.transcribe,model:String(j.model||'')}}).catch(()=>{}).finally(()=>{museKnown=true;syncAI()});
+use('dictation').then(d=>{dict=d;if(d){d.onPartial(({text})=>heard(text||'Listening…'));d.onFinal(({text})=>vFinal(text));d.onState(({state})=>vState(state==='listening'))}syncVoice()});
 Promise.all([use('db'),use('user')]).then(async([db,user])=>{if(!db||!user)return;let id=null;try{id=await user.id()}catch(e){}if(!id)return;
  let ref;try{ref=db.doc(`data/users/${id}/profile`)}catch(e){return}
  const to=setTimeout(()=>setStore('Account storage is not reachable yet; progress is saved on this device.'),10000);
