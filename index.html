@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sixdot Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: calm, clear, confident; built for ears, fingers and low vision first
+   IDEA a braille cell and a refreshable braille display: six raised dots
+   PICTURE the large six-dot cell, pins raised in sun yellow on a cobalt band; lessons show the live cell
+   COLOUR white / near-black ground, cobalt band and actions, sun-yellow pins, green and red feedback; optional pure high-contrast
+   TYPE Atkinson Hyperlegible (made by the Braille Institute for low-vision readers) throughout
+   LAYOUT top bar + nav; each view opens with its working thing; two columns from 720px, one column under 600px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0d10);--ink:light-dark(#0b0c0f,#f4f5f7);--mute:light-dark(#454a55,#b9bec9);--line:light-dark(#d3d7de,#2d313a);--surf:light-dark(#f2f4f8,#16181e);--acc:light-dark(#2340ff,#93a3ff);--on-acc:light-dark(#fff,#0c0d10);--band:light-dark(#2340ff,#1a2894);--sun:#ffc83d;--ok:light-dark(#08703a,#6fe3a3);--bad:light-dark(#b91c1c,#ff8f86);--ring:light-dark(#0b0c0f,#ffc83d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root.hc{color-scheme:dark;--bg:#000;--ink:#fff;--mute:#fff;--line:#fff;--surf:#000;--acc:#ffe600;--on-acc:#000;--band:#000;--ok:#7dffb0;--bad:#ff9b9b;--ring:#ffe600}
+html{font-size:calc(18px * var(--scale,1));scroll-padding-top:90px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(1.8rem,4vw,2.6rem)}h2{font-size:1.3rem}h3{font-size:1.08rem}p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--ring);outline-offset:3px;border-radius:8px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;min-height:48px;padding:.5em 1.1em;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);font-weight:700;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.btn.sun{background:var(--sun);border-color:var(--sun);color:#0b0c0f}.btn[aria-disabled=true]{opacity:.55}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.mute{color:var(--mute)}.sm{font-size:.85rem}
+.panel{background:var(--surf);border:1.5px solid var(--line);border-radius:22px;padding:clamp(16px,2.4vw,26px)}
+kbd{font:inherit;font-size:.78em;border:1.5px solid currentColor;border-radius:6px;padding:0 .35em;opacity:.85}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cell .pin{fill:var(--sun);stroke:#0b0c0f;stroke-width:2}.cell .sh{fill:#000;opacity:.28}.cell .hl{fill:#fff;opacity:.6}.cell .flat{fill:none;stroke:currentColor;stroke-width:2.2;opacity:.42}
+.cell .up{transform-box:fill-box;transform-origin:center;animation:rise .45s cubic-bezier(.2,.9,.3,1.3) both}@keyframes rise{from{transform:scale(.3);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root.calm *,:root.calm *::before{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-learn" viewBox="0 0 24 24"><path d="M4 19.5V5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2zm0 0A2 2 0 0 0 6 21h14"/></symbol>
+<symbol id="i-progress" viewBox="0 0 24 24"><path d="M5 20V11M11 20V4M17 20v-7M2 20h20"/></symbol>
+<symbol id="i-tutor" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/></symbol>
+<symbol id="i-device" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="3"/><circle cx="8" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="16" cy="12" r="1.2"/></symbol>
+<symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M4 8.5l8 2 8-2M12 10.5v4.5l-3.5 6M12 15l3.5 6"/></symbol>
+<symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+<symbol id="i-speak" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></symbol>
+</svg>
+
+<style>
+.skip{position:absolute;left:12px;top:-80px;z-index:50;background:var(--acc);color:var(--on-acc);padding:12px 18px;border-radius:12px;font-weight:700}.skip:focus{top:12px}
+.top{background:var(--bg);border-bottom:1.5px solid var(--line);z-index:20}
+@media(min-width:601px){.top{position:sticky;top:0}}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:68px;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.35rem;color:var(--ink);text-decoration:none;margin-right:auto}
+.brand svg{width:26px;height:38px;color:var(--ink)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;border:1.5px solid var(--line);font-size:.85rem;font-weight:700;white-space:nowrap}
+.pill::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--mute)}.pill.on::before{background:var(--ok)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:10px;scrollbar-width:thin}
+.nav a{display:flex;align-items:center;gap:8px;min-height:46px;padding:8px 16px;border-radius:99px;color:var(--ink);text-decoration:none;font-weight:700;white-space:nowrap;flex:none}
+.nav a:hover{background:var(--surf)}.nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+@media(max-width:600px){.bar .t{display:none}.bar .btn{padding:.5em .8em}.pill{font-size:.78rem}}
+.intro{background:var(--sun);color:#0b0c0f}
+.intro .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding-block:16px}
+.intro p{flex:1 1 26em;font-size:1.02rem}
+.intro .btn{border-color:#0b0c0f;color:#0b0c0f}.intro .btn.dark{background:#0b0c0f;color:#fff}
+</style>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#home" aria-label="Sixdot, home"><svg viewBox="0 0 40 60" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="currentColor"/><circle cx="11" cy="30" r="7" fill="currentColor"/><circle cx="11" cy="49" r="6" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".45"/><circle cx="29" cy="11" r="7" fill="var(--sun)" stroke="currentColor" stroke-width="2"/><circle cx="29" cy="30" r="6" fill="none" stroke="currentColor" stroke-width="2.5" opacity=".45"/><circle cx="29" cy="49" r="7" fill="currentColor"/></svg>Sixdot</a>
+    <span id="dev-pill" class="pill">Device off</span>
+    <button id="b-voice" class="btn" aria-pressed="false" aria-label="Voice command" title="Voice command (V)"><svg class="i"><use href="#i-mic"/></svg><span class="t">Voice command</span> <kbd class="t">V</kbd></button>
+    <button id="b-speak" class="btn" aria-pressed="true" aria-label="Spoken guidance" title="Spoken guidance on or off"><svg class="i"><use href="#i-speak"/></svg><span class="t" id="b-speak-t">Speech on</span></button>
+  </div>
+  <nav class="wrap nav" aria-label="Main">
+    <a href="#home"><svg class="i"><use href="#i-home"/></svg>Home</a>
+    <a href="#learn"><svg class="i"><use href="#i-learn"/></svg>Lessons</a>
+    <a href="#progress"><svg class="i"><use href="#i-progress"/></svg>Progress</a>
+    <a href="#tutor"><svg class="i"><use href="#i-tutor"/></svg>AI tutor</a>
+    <a href="#device"><svg class="i"><use href="#i-device"/></svg>Device</a>
+    <a href="#access"><svg class="i"><use href="#i-access"/></svg>Accessibility</a>
+  </nav>
+</header>
+<div id="intro" class="intro" role="region" aria-label="Getting started" hidden>
+  <div class="wrap">
+    <p><strong>Welcome to Sixdot.</strong> Spoken guidance is on. Press <strong>Start the voice tour</strong> to hear how everything works. Already using VoiceOver, NVDA, JAWS or TalkBack? Choose <strong>Use my screen reader</strong> and Sixdot will stay quiet.</p>
+    <div class="row"><button class="btn dark" id="b-tour">Start the voice tour</button><button class="btn" id="b-sr">Use my screen reader</button><button class="btn" id="b-intro-x" aria-label="Close welcome message">Close</button></div>
+  </div>
+</div>
+
+<main id="main" tabindex="-1">
+
+<style>
+.hero{background:var(--band);color:#fff}
+:root.hc .hero{border-bottom:2px solid #fff}
+.hero-in{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding-block:clamp(28px,5vw,60px)}
+.hero h1{font-size:clamp(2.1rem,4.8vw,3.1rem);color:#fff}
+.lead{font-size:1.15rem;margin:.8em 0 1.5em;max-width:32em}
+.btn.on-band{border-color:#fff;color:#fff}.btn.on-band:hover{background:rgba(255,255,255,.12)}
+.cellfig{margin:0;display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:4px clamp(18px,3vw,40px)}
+.bigcell{width:clamp(110px,16vw,170px);height:auto;color:#fff}
+.bigletter{font-size:clamp(4.2rem,9vw,7.5rem);font-weight:700;line-height:.9}
+.cellfig figcaption{grid-column:1/-1;text-align:center;font-size:.95rem;margin-top:14px;opacity:.95}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-block:24px}
+.stat h2{font-size:1rem;color:var(--mute);margin-bottom:8px}
+.stat .big{font-size:clamp(1.7rem,3vw,2.2rem);font-weight:700;line-height:1.05;white-space:nowrap}
+.goal{display:flex;align-items:center;gap:14px}.goal svg{width:76px;height:76px;flex:none}
+.ring-bg{fill:none;stroke:var(--line);stroke-width:12}.ring-fg{fill:none;stroke:var(--acc);stroke-width:12;stroke-linecap:round;transform:rotate(-90deg);transform-origin:center;transition:stroke-dasharray .8s}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-bottom:40px}
+.coach p{font-size:1.08rem;margin:.6em 0 1em;max-width:40em}
+.aiout{white-space:pre-wrap;margin-top:12px;padding:14px 16px;border-left:4px solid var(--acc);background:var(--bg);border-radius:0 12px 12px 0}
+.aiout:empty{display:none}
+.qlist{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.qlist button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:54px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;cursor:pointer;text-align:left}
+.qlist button:hover{border-color:var(--ink)}
+.qlist small{font-weight:400;color:var(--mute);white-space:nowrap}
+.note{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:.9rem;color:var(--mute);margin-top:8px}
+.note button{min-height:40px;padding:4px 12px;font-size:.9rem}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.hero-in,.two{grid-template-columns:minmax(0,1fr)}.cellfig{justify-content:start}}
+</style>
+<section id="v-home" class="view" aria-labelledby="h-home">
+  <div class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <h1 id="h-home" tabindex="-1">Good evening</h1>
+        <p class="lead" id="home-next">Next up: Braille letters.</p>
+        <div class="row"><button class="btn sun" id="b-resume">Start lesson <kbd>Enter</kbd></button><a class="btn on-band" href="#tutor">Ask the tutor</a></div>
+      </div>
+      <figure class="cellfig" aria-labelledby="cell-cap">
+        <div id="home-cell"></div>
+        <div class="bigletter" id="home-letter" aria-hidden="true">E</div>
+        <figcaption id="cell-cap">Letter to practise</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="stats">
+      <div class="panel stat"><h2>Today's goal</h2><div class="goal"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-bg" cx="60" cy="60" r="48"/><circle class="ring-fg" id="ring" cx="60" cy="60" r="48" stroke-dasharray="0 302"/></svg><div><div class="big" id="st-today">0 min</div><p class="mute sm" id="st-goal">of 20 minutes</p></div></div></div>
+      <div class="panel stat"><h2>Streak</h2><div class="big" id="st-streak">0 days</div><p class="mute sm" id="st-streak2"></p></div>
+      <div class="panel stat"><h2>Correct this week</h2><div class="big" id="st-acc">0%</div><p class="mute sm" id="st-acc2"></p></div>
+      <div class="panel stat"><h2>Learning device</h2><div class="big" id="st-dev">Off</div><p class="sm"><button class="btn" id="b-dev-home" style="min-height:44px;margin-top:6px">Connect</button></p></div>
+    </div>
+    <div class="two">
+      <div class="panel coach">
+        <h2>Your coach says</h2>
+        <p id="coach">…</p>
+        <div class="row ai"><button class="btn pri" id="b-coach">Ask the AI coach for today's plan</button></div>
+        <div class="aiout" id="coach-ai" aria-live="polite"></div>
+        <p class="sm mute ai-off" hidden>AI help isn't available in this view. The coach above uses your saved history.</p>
+      </div>
+      <div class="panel">
+        <h2>Courses</h2>
+        <ul class="qlist" id="home-courses"></ul>
+        <div class="note sample-note"><span>Showing sample history so you can see tracking at work.</span><button class="btn clear-sample">Clear sample</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.pad{padding-block:clamp(24px,4vw,48px)}
+.pagehead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 24px;align-items:end;margin-bottom:24px}
+.pagehead p{max-width:40em;margin-top:8px}
+.courses{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15em),1fr));gap:16px}
+.course{display:flex;flex-direction:column;gap:10px}
+.course .ic{width:56px;height:56px;border-radius:16px;background:var(--acc);color:var(--on-acc);display:grid;place-items:center;font-weight:700;font-size:1.4rem}
+.course .ic .cell{width:24px}.course .ic .cell .flat{stroke:var(--on-acc)}
+.course p{color:var(--mute)}
+.meter{height:12px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden}.meter i{display:block;height:100%;background:var(--acc)}
+.course .btn{margin-top:auto;align-self:start}
+.player{padding:clamp(18px,3vw,34px)}
+.pl-head{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;margin-bottom:22px}
+.pl-head .grow{flex:1 1 12em}
+.track{height:10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-top:6px}.track i{display:block;height:100%;background:var(--acc);transition:width .4s}
+.pl-qrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;margin-bottom:22px}
+#pl-q{font-size:clamp(1.6rem,3.6vw,2.4rem);outline-offset:6px}
+.pl-cellbox{text-align:center}.pl-cellbox .cell{width:110px;height:auto}.pl-cellbox p{font-size:.9rem;color:var(--mute);margin-top:6px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{display:flex;align-items:center;gap:14px;min-height:76px;padding:12px 18px;border:2px solid var(--line);border-radius:18px;background:var(--bg);font-size:1.25rem;font-weight:700;text-align:left;cursor:pointer}
+.opt:hover{border-color:var(--ink)}
+.opt .num{width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none;font-size:1rem}
+.opt .tag{margin-left:auto;font-size:.8rem;white-space:nowrap}
+.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,var(--bg))}.opt.ok .num{background:var(--ok)}
+.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 13%,var(--bg))}.opt.bad .num{background:var(--bad)}
+.fb{font-size:1.15rem;font-weight:700;margin:18px 0 14px;min-height:1.5em}.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.score{font-size:clamp(3rem,8vw,5rem);font-weight:700;line-height:1;margin:14px 0 6px}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.pl-qrow{grid-template-columns:minmax(0,1fr)}.pl-cellbox{text-align:left}}
+</style>
+<section id="v-learn" class="view" aria-labelledby="h-learn" hidden>
+  <div class="wrap pad">
+    <div id="course-list">
+      <div class="pagehead"><div><h1 id="h-learn" tabindex="-1">Lessons</h1><p class="mute">Every question is read aloud. Answer with keys 1 to 4, by saying the answer, or with your device's keys. Difficulty adjusts after each round.</p></div></div>
+      <div class="courses" id="courses"></div>
+    </div>
+    <div id="player" class="panel player" hidden>
+      <div id="pl-run">
+        <div class="pl-head">
+          <button class="btn" id="b-exit">Exit <kbd>Esc</kbd></button>
+          <div class="grow"><p id="pl-count" class="sm mute">Question 1 of 6</p><div class="track"><i id="pl-bar" style="width:0"></i></div></div>
+          <p id="pl-course" class="sm"><strong></strong></p>
+        </div>
+        <div class="pl-qrow"><h2 id="pl-q" tabindex="-1"></h2><div class="pl-cellbox" id="pl-cell"></div></div>
+        <div class="opts" id="pl-opts" role="group" aria-labelledby="pl-q"></div>
+        <p class="fb" id="pl-fb"></p>
+        <div class="row">
+          <button class="btn pri" id="b-next" hidden>Next question <kbd>N</kbd></button>
+          <button class="btn" id="b-repeat">Repeat <kbd>R</kbd></button>
+          <button class="btn ai" id="b-explain">Explain with AI <kbd>E</kbd></button>
+        </div>
+        <div class="aiout" id="pl-ai" aria-live="polite"></div>
+      </div>
+      <div id="pl-sum" hidden>
+        <h2 id="sum-h" tabindex="-1">Round complete</h2>
+        <p class="score" id="sum-score">5 of 6</p>
+        <p id="sum-txt" class="lead" style="margin-top:0"></p>
+        <div class="row"><button class="btn pri" id="b-again">Practise again</button><button class="btn" id="b-back">All lessons</button><a class="btn" href="#progress">See progress</a></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11em),1fr));gap:16px;margin-bottom:16px}
+.fig-n{font-size:clamp(2rem,4vw,2.7rem);font-weight:700;line-height:1;margin-top:6px;white-space:nowrap}
+.chg{font-size:.88rem;margin-top:6px}.chg.up{color:var(--ok)}.chg.dn{color:var(--bad)}
+.pg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.cols{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:6px;align-items:end;height:210px;margin-top:16px}
+.col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:4px}
+.col i{display:block;width:100%;max-width:30px;background:var(--acc);border-radius:6px 6px 2px 2px;min-height:2px}
+.col.today i{background:var(--sun);outline:2px solid #0b0c0f;outline-offset:-2px}
+.col .v{font-size:.72rem;font-weight:700;font-variant-numeric:tabular-nums}.col .d{font-size:.72rem;color:var(--mute)}
+.goalline{position:relative}
+.br{display:grid;grid-template-columns:9.5em minmax(0,1fr) 4.4em;gap:12px;align-items:center;padding:9px 0}
+.bt{height:16px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--line)}.bt i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.br.best .bt i{background:var(--sun);box-shadow:inset 0 0 0 2px #0b0c0f}
+.bv{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.miss{margin:12px 0 0;padding-left:1.4em;display:grid;gap:8px}.miss li span{color:var(--mute);white-space:nowrap}
+@media(max-width:720px){.pg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.col.odd:not(.today) .d{visibility:hidden}.col .v{display:none}.col.today .v{display:block}.br{grid-template-columns:7em minmax(0,1fr) 3.6em}}
+</style>
+<section id="v-progress" class="view" aria-labelledby="h-progress" hidden>
+  <div class="wrap pad">
+    <div class="pagehead"><div><h1 id="h-progress" tabindex="-1">Your learning pattern</h1><p class="mute" id="pg-sub"></p></div></div>
+    <div class="figs" id="pg-figs"></div>
+    <div class="pg">
+      <div class="panel"><h2>Minutes learned per day</h2><p class="sm mute" id="pg-cols-sub">Last 14 days</p><div class="cols" id="pg-cols" role="img"></div></div>
+      <div class="panel"><h2>Correct answers by time of day</h2><p class="sm mute">Last 30 days, from every round you finish</p><div id="pg-tod" style="margin-top:10px"></div></div>
+    </div>
+    <div class="pg">
+      <div class="panel"><h2>Course mastery</h2><p class="sm mute">Mastery rises with each good round; level moves up at 84% or better</p><div id="pg-mastery" style="margin-top:10px"></div></div>
+      <div class="panel"><h2>Most missed</h2><p class="sm mute">These come back more often until you get them right</p><ol class="miss" id="pg-miss"></ol></div>
+    </div>
+    <div class="panel ai" style="margin-bottom:16px">
+      <h2>AI learning plan</h2>
+      <p class="mute" style="margin:8px 0 14px">The AI reads your pattern above and writes a plan for the week, one short line per day.</p>
+      <button class="btn pri" id="b-plan">Make my plan for this week</button>
+      <div class="aiout" id="plan-out" aria-live="polite"></div>
+    </div>
+    <div class="row"><button class="btn" id="b-export">Copy my learning data (JSON)</button><span id="export-msg" role="status" class="sm"></span></div>
+    <div class="note sample-note"><span>Showing sample history so you can see tracking at work.</span><button class="btn clear-sample">Clear sample</button></div>
+  </div>
+</section>
+
+<style>
+.chat{display:grid;grid-template-columns:minmax(0,1fr) 19em;gap:16px;align-items:start}
+.log{min-height:340px;max-height:min(62vh,640px);overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:44em;padding:12px 16px;border-radius:18px}
+.msg .who{font-size:.8rem;font-weight:700;opacity:.85;margin-bottom:2px}
+.msg .tx{white-space:pre-wrap}
+.msg.user{background:var(--acc);color:var(--on-acc);align-self:flex-end;border-bottom-right-radius:4px}
+.msg.ai{background:var(--bg);border:1.5px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;margin-top:14px;align-items:end}
+.in{width:100%;min-height:52px;border:2px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--bg);font-size:1rem;resize:vertical}
+.in:focus{border-color:var(--ink)}
+.presets{display:grid;gap:10px;margin-top:12px}
+.presets button{text-align:left;white-space:normal;justify-content:flex-start;border-radius:16px;font-weight:700}
+@media(max-width:820px){.chat{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.ask{grid-template-columns:minmax(0,1fr) auto}.ask textarea{grid-column:1/-1}}
+</style>
+<section id="v-tutor" class="view" aria-labelledby="h-tutor" hidden>
+  <div class="wrap pad">
+    <div class="pagehead"><div><h1 id="h-tutor" tabindex="-1">AI tutor</h1><p class="mute">Ask about any lesson, get a quiz, or plan your study. Answers are short, spoken aloud, and know your progress.</p></div></div>
+    <p class="panel ai-off" hidden>AI help isn't available in this view. Open Sixdot from Claude to use the tutor.</p>
+    <div class="chat ai">
+      <div class="panel">
+        <div class="log" id="t-log" role="log" aria-live="off" aria-label="Conversation with the tutor">
+          <div class="msg ai"><p class="who">Tutor</p><p class="tx">Hi! I'm your Sixdot tutor. Ask me to explain a braille letter, quiz you on maths, or make a study plan. You can type, or press the microphone and speak.</p></div>
+        </div>
+        <form class="ask" id="t-form">
+          <label class="sr" for="t-in">Your question</label>
+          <textarea class="in" id="t-in" rows="2" placeholder="Type a question, then press Enter"></textarea>
+          <button type="button" class="btn" id="t-mic" aria-pressed="false" aria-label="Speak your question"><svg class="i"><use href="#i-mic"/></svg></button>
+          <button type="submit" class="btn pri">Send</button>
+        </form>
+      </div>
+      <div class="panel">
+        <h2>Try asking</h2>
+        <div class="presets" id="presets"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.dev{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.slab{background:linear-gradient(#22252d,#121318);color:#8a90a0;border-radius:22px;padding:22px 20px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 2px 0 #000}
+.slab .cells{display:flex;flex-wrap:wrap;gap:10px;min-height:76px}
+.slab .cell{width:44px;height:66px;padding:4px;background:#0b0c0f;border-radius:8px}
+.slab .cell .flat{opacity:.5}
+.slab .keys{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.slab .keys button{min-width:52px;min-height:48px;border-radius:12px;border:0;background:#2c3039;color:#f4f5f7;font-weight:700;cursor:pointer;box-shadow:0 3px 0 #000}
+.slab .keys button:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+.slab .lbl{display:flex;justify-content:space-between;gap:12px;font-size:.8rem;margin-bottom:12px;color:#c9cdd6}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:14px 0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:700;text-align:right;white-space:nowrap}
+.evlog{list-style:none;margin:10px 0 0;padding:0;max-height:300px;overflow-y:auto;font-size:.9rem}
+.evlog li{display:grid;grid-template-columns:3.4em 2.4em minmax(0,1fr);gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}
+.evlog .dir{font-weight:700;color:var(--acc)}
+pre{overflow-x:auto;background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:.78rem;line-height:1.5;margin:12px 0}
+@media(max-width:760px){.dev{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="v-device" class="view" aria-labelledby="h-device" hidden>
+  <div class="wrap pad">
+    <div class="pagehead"><div><h1 id="h-device" tabindex="-1">Learning device</h1><p class="mute">Your device shows each question in braille, sends key presses back as answers, and reports touch timing so Sixdot can learn how you learn.</p></div><button class="btn pri" id="b-dev">Connect device</button></div>
+    <div class="dev">
+      <div class="panel">
+        <h2>Braille display</h2>
+        <p class="sm mute" style="margin:4px 0 14px">A live mirror of what your device's pins show. The keys below act like the device's own keys.</p>
+        <div class="slab">
+          <div class="lbl"><span id="slab-name">Sixdot tactile reader (simulated)</span><span id="slab-text" aria-live="off"></span></div>
+          <div class="cells" id="slab-cells" aria-hidden="true"></div>
+          <p class="sr" id="slab-sr"></p>
+          <div class="keys" role="group" aria-label="Device keys">
+            <button data-k="1" aria-label="Device key 1">1</button><button data-k="2" aria-label="Device key 2">2</button><button data-k="3" aria-label="Device key 3">3</button><button data-k="4" aria-label="Device key 4">4</button>
+            <button data-k="repeat" aria-label="Device key repeat">Repeat</button><button data-k="next" aria-label="Device key next">Next</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Status and signals</h2>
+        <dl class="kv" id="dev-kv"></dl>
+        <p class="sm mute">Touch time is how long a finger rests on a cell before you answer. Long pauses help the tutor spot what feels hard.</p>
+      </div>
+    </div>
+    <div class="dev">
+      <div class="panel"><h2>Event log</h2><ul class="evlog" id="evlog" role="log" aria-live="off" aria-label="Device events"></ul></div>
+      <div class="panel">
+        <h2>Connect your hardware</h2>
+        <p class="sm" style="margin-top:8px">This preview simulates the device. Your hardware bridge talks to Sixdot with small JSON messages in both directions:</p>
+        <pre id="api"></pre>
+        <div class="row"><button class="btn" id="b-copy-api">Copy code</button><span id="copy-msg" role="status" class="sm"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.acc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;padding:14px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.set:last-child{border-bottom:0}.set .lab{flex:1 1 14em}.set .lab span{display:block;font-size:.85rem;color:var(--mute)}
+.sw{display:inline-flex;align-items:center;gap:10px;min-height:46px;min-width:92px;padding:6px 16px 6px 7px;border-radius:99px;border:2px solid var(--ink);background:transparent;font-weight:700;cursor:pointer}
+.sw::before{content:"";width:30px;height:30px;border-radius:50%;background:currentColor;opacity:.35}
+.sw[aria-checked=true]{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}.sw[aria-checked=true]::before{opacity:1}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:700;padding:0;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:6px 14px;border:2px solid var(--line);border-radius:99px;cursor:pointer;font-weight:700}
+.seg input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.seg label:has(input:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+select.in,input.in{width:auto;min-width:11em}
+input[type=range]{width:12em;accent-color:var(--acc);height:44px}
+.keys2{width:100%;border-collapse:collapse;margin-top:10px}
+.keys2 td{padding:9px 6px;border-bottom:1px solid var(--line)}.keys2 td:first-child{white-space:nowrap;width:7em}
+.danger{border-color:var(--bad);color:var(--bad)}
+@media(max-width:820px){.acc{grid-template-columns:minmax(0,1fr)}}
+dialog{border:2px solid var(--ink);border-radius:22px;background:var(--bg);color:var(--ink);padding:24px;width:min(560px,calc(100vw - 32px));max-height:85vh}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+</style>
+<section id="v-access" class="view" aria-labelledby="h-access" hidden>
+  <div class="wrap pad">
+    <div class="pagehead"><div><h1 id="h-access" tabindex="-1">Accessibility</h1><p class="mute">Make Sixdot sound and look the way that works for you. Changes save straight away.</p></div><button class="btn" id="b-test">Test my voice</button></div>
+    <div class="acc">
+      <div class="panel">
+        <h2>Voice and speech</h2>
+        <div class="set"><div class="lab" id="l-speak">Spoken guidance<span>Sixdot reads questions, feedback and pages aloud</span></div><button class="sw" role="switch" id="s-speak" aria-labelledby="l-speak">On</button></div>
+        <div class="set"><div class="lab" id="l-focus">Read what I move to<span>Speaks each button or link as you Tab to it. Leave off if you use a screen reader.</span></div><button class="sw" role="switch" id="s-focus" aria-labelledby="l-focus">Off</button></div>
+        <div class="set"><label class="lab" for="s-voice">Voice<span id="voice-note">Natural voice</span></label><select class="in" id="s-voice"><option value="airy">Airy</option><option value="buttery">Buttery</option><option value="glassy">Glassy</option><option value="rounded">Rounded</option></select></div>
+        <div class="set"><label class="lab" for="s-rate">Speaking speed<span>Say "faster" or "slower" any time</span></label><div class="row"><input type="range" id="s-rate" min="0.7" max="1.5" step="0.1"><output id="o-rate" for="s-rate">1.0×</output></div></div>
+        <div class="set"><div class="lab" id="l-auto">Move on automatically<span>Goes to the next question 3 seconds after feedback</span></div><button class="sw" role="switch" id="s-auto" aria-labelledby="l-auto">Off</button></div>
+        <h2 style="margin-top:26px">Seeing the screen</h2>
+        <div class="set"><fieldset><legend>Text size</legend><div class="seg"><label><input type="radio" name="size" value="1" id="sz1">Standard</label><label><input type="radio" name="size" value="1.25" id="sz2">Large</label><label><input type="radio" name="size" value="1.5" id="sz3">Extra large</label></div></fieldset></div>
+        <div class="set"><div class="lab" id="l-hc">High contrast<span>Pure black with white text and yellow highlights</span></div><button class="sw" role="switch" id="s-hc" aria-labelledby="l-hc">Off</button></div>
+        <div class="set"><div class="lab" id="l-calm">Reduce motion<span>Turns off animation</span></div><button class="sw" role="switch" id="s-calm" aria-labelledby="l-calm">Off</button></div>
+      </div>
+      <div style="display:grid;gap:16px">
+        <div class="panel">
+          <h2>About you</h2>
+          <div class="set"><label class="lab" for="s-name">Your name</label><input class="in" id="s-name" autocomplete="given-name" maxlength="40"></div>
+          <div class="set"><label class="lab" for="s-goal">Daily goal</label><select class="in" id="s-goal"><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="45">45 minutes</option></select></div>
+          <p class="sm mute" id="store" style="margin-top:12px">Progress is saved on this device.</p>
+        </div>
+        <div class="panel">
+          <h2>Keyboard shortcuts</h2>
+          <p class="sm mute" style="margin-top:6px">With NVDA or JAWS, switch to focus mode first (Insert + Space).</p>
+          <table class="keys2" id="keys-a"></table>
+        </div>
+        <div class="panel">
+          <h2>Your data</h2>
+          <div class="row" style="margin-top:12px"><button class="btn clear-sample">Clear sample history</button><button class="btn danger" id="b-reset">Reset all progress</button></div>
+          <div id="reset-ask" class="row" hidden style="margin-top:12px"><p style="flex-basis:100%"><strong>Delete all lessons, scores and patterns?</strong> Settings stay.</p><button class="btn danger" id="b-reset-yes">Yes, delete</button><button class="btn" id="b-reset-no">Keep my data</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.foot{border-top:1.5px solid var(--line);padding-block:22px;font-size:.85rem;color:var(--mute)}
+.heard{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:700;max-width:calc(100vw - 32px);display:flex;gap:10px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.heard .dot{width:12px;height:12px;border-radius:50%;background:var(--bad);animation:pulse 1s infinite alternate;flex:none}
+@keyframes pulse{to{opacity:.3}}
+</style>
+<footer class="foot"><div class="wrap">Sixdot prototype. Lessons, voice and AI tutor work here; the learning device is simulated until your hardware bridge connects.</div></footer>
+<div class="heard" id="heard" hidden><span class="dot"></span><span id="heard-t">Listening…</span></div>
+<div class="sr" id="sr" aria-live="polite" aria-atomic="true"></div>
+<dialog id="dlg" aria-labelledby="dlg-h"><h2 id="dlg-h">Shortcuts and voice commands</h2><table class="keys2" id="keys-d"></table><p class="sm mute" style="margin:14px 0">Voice: say "what can I say" to hear every command.</p><button class="btn pri" id="dlg-x">Close</button></dialog>
+<noscript><p class="wrap">Sixdot needs JavaScript to run lessons and speech.</p></noscript>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const dayAgo=n=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()-n);return d};
+const parseDay=s=>{const p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2],12)};
+const rnd=n=>Math.floor(Math.random()*n);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const cap1=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const hhmm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const use=n=>{try{return window.claude&&window.claude.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+
+/* ---------- content ---------- */
+const COURSES=[
+ {id:'braille',name:'Braille letters',blurb:'Feel the six dots and name letters A to T.'},
+ {id:'math',name:'Mental maths',blurb:'Adding, taking away and times tables, all by ear.'},
+ {id:'words',name:'Word power',blurb:'Hear a word and choose what it means.'},
+ {id:'science',name:'Science by ear',blurb:'Short facts about planets, plants and the body.'}];
+const CN=Object.fromEntries(COURSES.map(c=>[c.id,c]));
+const BR={a:[1],b:[1,2],c:[1,4],d:[1,4,5],e:[1,5],f:[1,2,4],g:[1,2,4,5],h:[1,2,5],i:[2,4],j:[2,4,5]};
+'abcdefghij'.split('').forEach((c,i)=>{BR['klmnopqrst'[i]]=[...BR[c],3].sort((a,b)=>a-b)});
+Object.assign(BR,{u:[1,3,6],v:[1,2,3,6],w:[2,4,5,6],x:[1,3,4,6],y:[1,3,4,5,6],z:[1,3,5,6]});
+const NUMSIGN=[3,4,5,6];
+const WORDS=[[1,'happy','feeling good and pleased'],[1,'tiny','very small'],[1,'loud','making a lot of sound'],[1,'quick','moving fast'],[1,'gentle','soft and kind'],[1,'brave','not afraid to face danger'],
+[2,'curious','wanting to know more'],[2,'fragile','easy to break'],[2,'ancient','very, very old'],[2,'generous','happy to give and share'],[2,'silent','making no sound at all'],[2,'rough','not smooth to touch'],
+[3,'resilient','able to recover after something hard'],[3,'meticulous','very careful about details'],[3,'vivid','strong and clear'],[3,'reluctant','not wanting to do something'],[3,'abundant','more than enough'],[3,'tranquil','very still and peaceful']];
+const SCI=[
+[1,'mercury','Which planet is closest to the Sun?','Mercury',['Venus','Mars','Earth'],'Mercury is closest. A year there lasts only 88 Earth days.'],
+[1,'co2','What do plants take from the air to make their food?','Carbon dioxide',['Oxygen','Helium','Steam'],'Plants take in carbon dioxide and give out oxygen.'],
+[1,'freeze','At what temperature does water freeze, in degrees Celsius?','0 degrees',['10 degrees','100 degrees','50 degrees'],'Water freezes at 0 and boils at 100 degrees Celsius.'],
+[1,'bats','What do bats mostly use to find insects in the dark?','Echoes they hear',['Their sense of smell','Bright eyesight','Taste'],'Bats make clicks and listen for the echoes. This is called echolocation.'],
+[1,'insect','How many legs does an insect have?','Six',['Eight','Four','Ten'],'Insects have six legs. Spiders have eight, so they are not insects.'],
+[2,'heart','Which organ pumps blood around the body?','The heart',['The lungs','The liver','The stomach'],'Your heart is a muscle that beats about 100,000 times a day.'],
+[2,'sound','Sound travels fastest through which of these?','Solid steel',['Air','Water','Empty space'],'Sound moves fastest through solids. It cannot travel through empty space at all.'],
+[2,'breath','Which gas do we breathe out more of than we breathe in?','Carbon dioxide',['Oxygen','Helium','Hydrogen'],'Our bodies use oxygen and make carbon dioxide, which we breathe out.'],
+[2,'gravity','Which force pulls objects down toward the Earth?','Gravity',['Magnetism','Friction','Wind'],'Gravity pulls everything with mass toward everything else.'],
+[2,'moon','Why does the Moon shine at night?','It reflects sunlight',['It makes its own light','It is on fire','It is made of ice'],'The Moon has no light of its own. It reflects light from the Sun.'],
+[3,'cell','What is the smallest unit of life?','The cell',['The atom','The organ','The bone'],'All living things are made of cells. Atoms are smaller, but they are not alive.'],
+[3,'ear','Which part of the body helps us hear and keep our balance?','The inner ear',['The tongue','The nose','The elbow'],'Fluid in the inner ear moves as you move, which helps you balance.'],
+[3,'water','The chemical formula H 2 O stands for what?','Water',['Salt','Sugar','Air'],'Two hydrogen atoms and one oxygen atom make one molecule of water.'],
+[3,'jupiter','Which planet has the strongest gravity?','Jupiter',['Mars','Mercury','Earth'],'Jupiter is the largest planet. Its gravity is about two and a half times Earth’s.'],
+[3,'light','About how long does sunlight take to reach Earth?','About 8 minutes',['8 seconds','8 hours','8 days'],'The Sun is 150 million kilometres away, so even light takes about 8 minutes.']];
+const KEYS=[['H','Home'],['L','Lessons'],['P','Progress'],['T','AI tutor'],['D','Device'],['A','Accessibility'],['V','Voice command'],['S or Esc','Stop speaking'],['1 to 4','Answer a question'],['R','Repeat the question'],['N','Next question'],['E','Explain with AI'],['?','This list']];
+const VOICE_HELP='You can say: go home, open lessons, start braille, start maths, start words, start science, show progress, open tutor, ask followed by your question, open device, connect device, accessibility, repeat, next, answer two, or just say the answer. Say faster or slower to change my speed, and stop to quiet me.';
+
+/* ---------- state ---------- */
+const KEY='sixdot-v1';
+function defaults(){return{name:'',goal:20,intro:true,sample:false,set:{speak:true,focusRead:false,voice:'airy',rate:1,scale:1,hc:false,calm:false,auto:false},skills:{braille:{lvl:1,m:0},math:{lvl:1,m:0},words:{lvl:1,m:0},science:{lvl:1,m:0}},misses:{},sessions:[]}}
+function merge(x){const d=defaults();if(!x||typeof x!=='object')return d;const sk={};for(const c of COURSES){const v=(x.skills||{})[c.id];sk[c.id]=v&&typeof v.lvl==='number'?{lvl:v.lvl,m:+v.m||0}:d.skills[c.id]}
+ return{...d,...x,set:{...d.set,...(x.set||{})},skills:sk,misses:x.misses&&typeof x.misses==='object'?x.misses:{},sessions:Array.isArray(x.sessions)?x.sessions:[]}}
+function seed(st){let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;const hrs=[8,9,10,15,16,19,20,21];
+ for(let i=13;i>=0;i--){if(i===7||i===10)continue;const n=i===0?1:(r()<.4?2:1);
+  for(let j=0;j<n;j++){const h=i===0?9:hrs[Math.floor(r()*hrs.length)];const p=h<12?.9:h<17?.78:.62;const c=COURSES[Math.floor(r()*4)].id;let k=0;for(let x=0;x<6;x++)if(r()<p)k++;
+   st.sessions.push({d:ymd(dayAgo(i)),h,c,n:6,k,ms:Math.round(4200+r()*3200+(h>=17?2200:0)),min:i===0?12:Math.round(7+r()*11),sample:true})}}
+ st.skills={braille:{lvl:2,m:.64},math:{lvl:2,m:.72},words:{lvl:1,m:.41},science:{lvl:1,m:.33}};
+ st.misses={'braille:e':{n:3,label:'Braille letter E',c:'braille'},'braille:i':{n:2,label:'Braille letter I',c:'braille'},'math:13-6':{n:2,label:'13 minus 6',c:'math'},'words:fragile':{n:1,label:'Word: fragile',c:'words'},'science:moon':{n:1,label:'Why the Moon shines',c:'science'}};
+ st.sample=true;return st}
+let S;try{const raw=localStorage.getItem(KEY);S=raw?merge(JSON.parse(raw)):seed(defaults())}catch(e){S=seed(defaults())}
+
+let dref=null,saveT=null,chain=Promise.resolve();
+const setStore=t=>{$('#store').textContent=t};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ clearTimeout(saveT);saveT=setTimeout(()=>{if(!dref)return;const body={v:1,state:JSON.parse(JSON.stringify(S))};
+  chain=chain.then(()=>dref.set(body)).then(()=>setStore('Progress is saved to your Claude account and follows you to any device.')).catch(e=>setStore(e&&e.code==='quota_exceeded'?'Account storage is full; progress is saved on this device only.':'Progress is saved on this device only right now.'))},900)}
+
+/* ---------- speech ---------- */
+let tts=null,dict=null,ai=null,dState='idle',dTarget='none';
+function announce(t){const r=$('#sr');r.textContent='';setTimeout(()=>{r.textContent=t},60)}
+function sysSpeak(text){try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(text);u.rate=S.set.rate;ss.speak(u)}catch(e){}}
+function speak(text,o={}){if(!text)return;if(o.live!==false)announce(text);if(!S.set.speak||dState==='listening')return;const t=String(text).slice(0,1990);
+ if(tts){tts.speak(t,{voice:S.set.voice,rate:S.set.rate}).catch(e=>{if(e&&e.code==='not_granted'){tts=null;sysSpeak(t);syncAccess()}})}else sysSpeak(t)}
+function stopSpeech(){try{if(tts)Promise.resolve(tts.stop()).catch(()=>{})}catch(e){}try{window.speechSynthesis&&window.speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- braille drawing ---------- */
+const POS={1:[18,18],2:[18,45],3:[18,72],4:[42,18],5:[42,45],6:[42,72]};
+function cellSVG(d,cls=''){d=d||[];return `<svg class="cell ${cls}" viewBox="0 0 60 90" aria-hidden="true">${[1,2,3,4,5,6].map(n=>{const[x,y]=POS[n];return d.includes(n)?`<g class="up"><circle cx="${x+1.5}" cy="${y+3}" r="10" class="sh"/><circle cx="${x}" cy="${y}" r="10" class="pin"/><circle cx="${x-3}" cy="${y-3.5}" r="3" class="hl"/></g>`:`<circle cx="${x}" cy="${y}" r="9" class="flat"/>`}).join('')}</svg>`}
+const dotsTxt=d=>d.length===1?`dot ${d[0]}`:`dots ${d.slice(0,-1).join(', ')} and ${d[d.length-1]}`;
+function toCells(str){const out=[];let num=false;for(const ch of String(str).toLowerCase()){if(/[0-9]/.test(ch)){if(!num){out.push(NUMSIGN);num=true}out.push(BR['jabcdefghi'[+ch]])}else{num=false;if(BR[ch])out.push(BR[ch]);else if(ch===' ')out.push([])}}return out.slice(0,10)}
+
+/* ---------- question generators ---------- */
+function pickW(pool,key){const w=pool.map(x=>1+((S.misses[key(x)]||{}).n||0)*1.6);let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0)return pool[i]}return pool[pool.length-1]}
+function mkQ(id,prompt,correct,wrongs,extra){const options=shuffle([correct,...wrongs.slice(0,3)]);return{id,prompt,options,answer:options.indexOf(correct),...extra}}
+const G={
+ braille(l){const pool=(l===1?'abcde':l===2?'abcdefghij':'abcdefghijklmnopqrst').split('');const ch=pickW(pool,x=>'braille:'+x);const d=BR[ch],U=ch.toUpperCase();const others=shuffle(pool.filter(x=>x!==ch)).slice(0,3);const label='Braille letter '+U,explain=`${U} is ${dotsTxt(d)}.`;
+  if(Math.random()<.6)return mkQ('braille:'+ch,'Which letter is this?',U,others.map(x=>x.toUpperCase()),{say:`Which letter is this? The cell has ${dotsTxt(d)}.`,cell:d,cap:cap1(dotsTxt(d)),label,explain,c:'braille',dev:ch,devAfter:ch});
+  return mkQ('braille:'+ch,`Which dots make the letter ${U}?`,cap1(dotsTxt(d)),others.map(x=>cap1(dotsTxt(BR[x]))),{label,explain,c:'braille',cellAfter:d,dev:'',devAfter:ch})},
+ math(l){let a,b,op;const miss=Object.keys(S.misses).filter(k=>k.startsWith('math:'));
+  if(miss.length&&Math.random()<.35){const m=/^math:(\d+)([+x-])(\d+)$/.exec(miss[rnd(miss.length)]);if(m){a=+m[1];op=m[2];b=+m[3]}}
+  if(op==null){if(l===1){op='+';a=1+rnd(9);b=1+rnd(10-a)}else if(l===2){op=Math.random()<.5?'+':'-';if(op==='+'){a=2+rnd(12);b=2+rnd(20-a-1)}else{a=6+rnd(15);b=1+rnd(a-1)}}else{op='x';a=2+rnd(9);b=2+rnd(9)}}
+  const ans=op==='+'?a+b:op==='-'?a-b:a*b,word=op==='+'?'plus':op==='-'?'minus':'times',sym=op==='+'?'+':op==='-'?'−':'×';
+  const w=new Set();for(const d of shuffle([1,-1,2,-2,10,-10,3]))if(w.size<3&&ans+d>=0)w.add(String(ans+d));
+  return mkQ(`math:${a}${op}${b}`,`What is ${a} ${sym} ${b}?`,String(ans),[...w],{say:`What is ${a} ${word} ${b}?`,label:`${a} ${word} ${b}`,explain:`${a} ${word} ${b} is ${ans}.`,c:'math',dev:`${a} ${b}`,devAfter:String(ans)})},
+ words(l){const pool=WORDS.filter(w=>w[0]<=l&&w[0]>=l-1);const w=pickW(pool,x=>'words:'+x[1]);const others=shuffle(pool.filter(x=>x!==w)).slice(0,3).map(x=>x[2]);
+  return mkQ('words:'+w[1],`What does the word “${w[1]}” mean?`,w[2],others,{say:`What does the word ${w[1]} mean?`,label:'Word: '+w[1],explain:`${cap1(w[1])} means ${w[2]}.`,c:'words',dev:w[1],devAfter:w[1]})},
+ science(l){const pool=SCI.filter(s=>s[0]<=l);const s=pickW(pool,x=>'science:'+x[1]);return mkQ('science:'+s[1],s[2],s[3],s[4],{label:s[2],explain:s[5],c:'science',dev:'',devAfter:s[3].replace(/^(the|about|it) /i,'').split(' ')[0]})}};
+function gen(c,lvl,n){const out=[],seen=new Set();let g=0;while(out.length<n&&g++<300){const q=G[c](lvl);if(seen.has(q.id))continue;seen.add(q.id);out.push(q)}return out}
+
+/* ---------- stats ---------- */
+function stats(){const today=ymd(new Date()),T=parseDay(today);const age=s=>Math.round((T-parseDay(s.d))/864e5);
+ const sum=(arr,f)=>arr.reduce((a,s)=>a+f(s),0);const week=S.sessions.filter(s=>age(s)>=0&&age(s)<7),prev=S.sessions.filter(s=>age(s)>=7&&age(s)<14);
+ const pc=a=>{const n=sum(a,s=>s.n);return n?Math.round(sum(a,s=>s.k)/n*100):null};
+ const nW=sum(week,s=>s.n);const avgMs=nW?sum(week,s=>s.ms*s.n)/nW:null;const nP=sum(prev,s=>s.n);const prevMs=nP?sum(prev,s=>s.ms*s.n)/nP:null;
+ const days=[];for(let i=13;i>=0;i--){const d=dayAgo(i),k=ymd(d);days.push({d,k,min:sum(S.sessions.filter(s=>s.d===k),s=>s.min)})}
+ const has=new Set(S.sessions.map(s=>s.d));let streak=0,i=has.has(today)?0:1;while(has.has(ymd(dayAgo(i)))){streak++;i++}
+ const B=[{w:'morning',l:'Morning',t:h=>h>=5&&h<12},{w:'afternoon',l:'Afternoon',t:h=>h>=12&&h<17},{w:'evening',l:'Evening',t:h=>h>=17&&h<22},{w:'late at night',l:'Night',t:h=>h>=22||h<5}].map(b=>{const a=S.sessions.filter(s=>age(s)<30&&b.t(s.h));return{...b,n:a.length,acc:pc(a)}});
+ const best=B.filter(b=>b.n>=2).sort((x,y)=>y.acc-x.acc)[0]||null;
+ return{acc:pc(week),prevAcc:pc(prev),avgMs,prevMs,weekMin:sum(week,s=>s.min),todayMin:days[13].min,days,streak,B,best,total:S.sessions.length,rounds:week.length}}
+function topMisses(n){return Object.entries(S.misses).filter(([,m])=>m.n>0).sort((a,b)=>b[1].n-a[1].n).slice(0,n).map(([id,m])=>({id,...m}))}
+function rec(){const w={};for(const m of topMisses(20))w[m.c]=(w[m.c]||0)+m.n;const byMiss=Object.entries(w).sort((a,b)=>b[1]-a[1])[0];if(byMiss)return byMiss[0];return COURSES.slice().sort((a,b)=>S.skills[a.id].m-S.skills[b.id].m)[0].id}
+function weakest(){return COURSES.slice().sort((a,b)=>S.skills[a.id].m-S.skills[b.id].m)[0]}
+function profileText(){const p=stats();return `Name: ${S.name||'not given'}. Correct answers in the last 7 days: ${p.acc??'no data'}%${p.prevAcc!=null?` (previous week ${p.prevAcc}%)`:''}. Average time to answer: ${p.avgMs?(p.avgMs/1000).toFixed(1)+' seconds':'no data'}. Minutes this week: ${p.weekMin}; daily goal ${S.goal} minutes; streak ${p.streak} days. Accuracy by time of day: ${p.B.filter(b=>b.n).map(b=>`${b.l} ${b.acc}% over ${b.n} rounds`).join(', ')||'no data'}. Courses: ${COURSES.map(c=>`${c.name} level ${S.skills[c.id].lvl} of 3, ${Math.round(S.skills[c.id].m*100)}% mastery`).join('; ')}. Most missed items: ${topMisses(5).map(m=>`${m.label} (${m.n} times)`).join(', ')||'none'}.${dev.on?` Device: average touch time ${dev.dwell.length?(dev.dwell.reduce((a,b)=>a+b,0)/dev.dwell.length/1000).toFixed(1)+' s':'not yet measured'}, long pauses ${dev.hes}.`:''}`}
+
+/* ---------- AI ---------- */
+const SYS='You are the AI tutor inside Sixdot, a learning app for blind and low-vision learners. Everything you write is read aloud by a voice, so write plain sentences with no markdown, bullet symbols, tables or emoji. Describe things through touch, sound and words rather than sight. Keep answers under 120 words unless asked for more. Be warm, encouraging and specific. For braille, name dots by number: dots 1, 2, 3 run down the left column and dots 4, 5, 6 down the right. When quizzing, ask one question at a time and wait for the answer. Reply in the language the learner writes in.';
+async function askAI(input,onText){if(!ai)throw{code:'unavailable'};const r=await ai(input,{cache:false,onText:onText?({text})=>onText(text):undefined});return(r&&r.text)||''}
+function aiErr(e){if(e&&e.code==='not_granted'){ai=null;syncAI()}return e&&e.code==='rate_limited'?'The AI is busy right now. Please try again in a minute.':e&&e.code==='not_granted'?'AI help was turned off for this page.':'The AI could not answer just now. Please try again.'}
+function syncAI(){$$('.ai').forEach(e=>{e.hidden=!ai&&aiKnown});$$('.ai-off').forEach(e=>{e.hidden=!!ai||!aiKnown})}
+let aiKnown=false;
+async function aiInto(box,prompt,btn){if(btn&&btn.dataset.busy)return;if(btn)btn.dataset.busy='1';box.textContent='Thinking…';announce('Thinking');
+ try{const out=await askAI(prompt,t=>{box.textContent=t});box.textContent=out;speak(out,{live:false});announce(out)}catch(e){box.textContent=aiErr(e);speak(box.textContent)}finally{if(btn)delete btn.dataset.busy}}
+
+/* ---------- device ---------- */
+const dev={on:false,sim:true,battery:86,fw:'1.4.2',dwell:[],presses:0,hes:0,text:'',cells:[],log:[]};
+function devLog(dir,text){dev.log.unshift({t:hhmm(new Date()),dir,text});dev.log=dev.log.slice(0,30);if(cur==='device')renderEvlog()}
+function devOut(msg){if(!dev.on)return;if(msg.type==='braille'){dev.text=msg.text;dev.cells=toCells(msg.text);renderSlab()}
+ devLog('out',msg.type==='braille'?`Show braille: ${msg.text||'(clear)'}`:`Vibrate: ${msg.pattern}`);try{window.dispatchEvent(new CustomEvent('sixdot:out',{detail:{...msg,cells:msg.type==='braille'?toCells(msg.text):undefined}}))}catch(e){}}
+function ingest(ev){if(!ev||typeof ev!=='object')return;const t=String(ev.type||'');
+ if(t==='hello'){dev.on=true;dev.sim=false;dev.fw=String(ev.firmware||dev.fw).slice(0,12);devLog('in','Device said hello');renderDevice();speak('Your learning device is connected.');return}
+ if(!dev.on)return;
+ if(t==='key'){dev.presses++;const k=String(ev.key);devLog('in',`Key ${k}`);if(L&&!L.done){if(/^[1-4]$/.test(k))answer(+k-1,'device');else if(k==='repeat')repeatQ();else if(k==='next')next();else if(k==='exit')exitLesson()}else if(k==='next'){go('learn')}renderDevice()}
+ else if(t==='touch'){const ms=Math.max(0,+ev.ms||0);dev.dwell.push(ms);dev.dwell=dev.dwell.slice(-60);devLog('in',`Touch on cell ${(+ev.cell||0)+1}: ${(ms/1000).toFixed(1)} s`);renderDevice()}
+ else if(t==='status'){if(ev.battery!=null)dev.battery=Math.max(0,Math.min(100,+ev.battery||0));if(ev.firmware)dev.fw=String(ev.firmware).slice(0,12);devLog('in','Status update');renderDevice()}}
+window.Sixdot={ingest};
+window.addEventListener('message',e=>{const d=e.data;if(d&&d.source==='sixdot-device')ingest(d)});
+function toggleDevice(){if(dev.on){dev.on=false;devLog('out','Disconnected');speak('Device disconnected.')}else{dev.on=true;dev.sim=true;devLog('in','Connected: Sixdot tactile reader, simulated');speak('Device connected. It will show each question in braille.');if(L&&!L.done)devOut({type:'braille',text:L.qs[L.i].dev||''})}renderDevice();renderHome()}
+setInterval(()=>{if(dev.on&&dev.sim&&dev.battery>5){dev.battery--;if(cur==='device')renderDevice()}},180000);
+
+/* ---------- lesson ---------- */
+let L=null;
+function startLesson(c){const sk=S.skills[c];L={c,lvl:sk.lvl,qs:gen(c,sk.lvl,6),i:0,res:[],start:Date.now(),done:false};if(cur!=='learn'){pendingStart=true;go('learn');return}showPlayer()}
+let pendingStart=false;
+function showPlayer(){$('#course-list').hidden=true;$('#player').hidden=false;$('#pl-run').hidden=false;$('#pl-sum').hidden=true;$('#pl-course strong').textContent=`${CN[L.c].name}, level ${L.lvl}`;renderQ()}
+function renderQ(){const q=L.qs[L.i],n=L.qs.length;L.answered=false;L.qStart=Date.now();
+ $('#pl-count').textContent=`Question ${L.i+1} of ${n}`;$('#pl-bar').style.width=(L.i/n*100)+'%';
+ $('#pl-q').textContent=q.prompt;$('#pl-cell').innerHTML=q.cell?cellSVG(q.cell)+`<p>${esc(q.cap)}</p>`:'';
+ $('#pl-opts').innerHTML=q.options.map((o,i)=>`<button class="opt" data-i="${i}" aria-label="${i+1}: ${esc(o)}"><span class="num" aria-hidden="true">${i+1}</span><span>${esc(o)}</span><span class="tag"></span></button>`).join('');
+ $('#pl-fb').textContent='';$('#pl-fb').className='fb';$('#pl-ai').textContent='';$('#b-next').hidden=true;
+ $('#pl-q').focus();devOut({type:'braille',text:q.dev||''});
+ speak(`Question ${L.i+1} of ${n}. ${q.say||q.prompt} ${q.options.map((o,i)=>`${i+1}: ${o}.`).join(' ')}`)}
+function repeatQ(){if(!L||L.done)return;const q=L.qs[L.i];speak(`${q.say||q.prompt} ${q.options.map((o,i)=>`${i+1}: ${o}.`).join(' ')}`)}
+let autoT=null;
+function answer(i,src){if(!L||L.done||L.answered||i<0||i>3)return;const q=L.qs[L.i];if(i>=q.options.length)return;L.answered=true;
+ const ms=Date.now()-L.qStart,ok=i===q.answer;L.res.push({id:q.id,ok,ms,pick:i});
+ const m=S.misses[q.id];if(!ok)S.misses[q.id]={n:(m?m.n:0)+1,label:q.label,c:q.c};else if(m){m.n--;if(m.n<=0)delete S.misses[q.id]}
+ if(dev.on){const dw=Math.round(ms*(.45+Math.random()*.3));if(dev.sim&&src!=='device'){dev.dwell.push(dw);dev.dwell=dev.dwell.slice(-60);devLog('in',`Touch time ${(dw/1000).toFixed(1)} s`)}if(ms>8000)dev.hes++;devOut({type:'haptic',pattern:ok?'one short buzz':'two short buzzes'});devOut({type:'braille',text:q.devAfter||''})}
+ $$('#pl-opts .opt').forEach((b,j)=>{b.setAttribute('aria-disabled','true');if(j===q.answer){b.classList.add('ok');b.querySelector('.tag').textContent='Correct'}if(j===i&&!ok){b.classList.add('bad');b.querySelector('.tag').textContent='Your answer'}});
+ if(q.cellAfter)$('#pl-cell').innerHTML=cellSVG(q.cellAfter)+`<p>Letter ${esc(q.label.slice(-1))}</p>`;
+ const fb=ok?`Correct. ${q.explain}`:`Not quite. The answer is ${q.options[q.answer]}. ${q.explain}`;
+ const f=$('#pl-fb');f.textContent=fb;f.className='fb '+(ok?'ok':'bad');
+ const last=L.i===L.qs.length-1;const nb=$('#b-next');nb.hidden=false;nb.innerHTML=(last?'See my results':'Next question')+' <kbd>N</kbd>';nb.focus({preventScroll:true});
+ speak(fb+(last?' Press N for your results.':' Press N for the next question.'));renderDevice();
+ clearTimeout(autoT);if(S.set.auto)autoT=setTimeout(()=>{if(L&&L.answered&&!L.done)next()},4500)}
+function next(){if(!L||L.done)return;if(!L.answered){speak('Choose an answer first, with keys 1 to 4.');return}clearTimeout(autoT);L.i++;if(L.i>=L.qs.length)finish();else renderQ()}
+function finish(){const n=L.res.length,k=L.res.filter(r=>r.ok).length,ms=Math.round(L.res.reduce((a,r)=>a+r.ms,0)/Math.max(1,n)),min=Math.max(1,Math.round((Date.now()-L.start)/60000)),now=new Date();
+ S.sessions.push({d:ymd(now),h:now.getHours(),c:L.c,n,k,ms,min});if(S.sessions.length>160)S.sessions=S.sessions.slice(-160);
+ const sk=S.skills[L.c],acc=k/n;sk.m=Math.round((sk.m*.6+acc*.4)*100)/100;let msg;
+ if(acc>=.84&&sk.lvl<3){sk.lvl++;msg=`Great work. You moved up to level ${sk.lvl}.`}else if(acc<.5&&sk.lvl>1){sk.lvl--;msg=`Next round will be at level ${sk.lvl} to build your confidence.`}else msg=`You stay at level ${sk.lvl}. ${acc>=.67?'One more strong round moves you up.':'Keep practising; missed items will come back.'}`;
+ L.done=true;save();$('#pl-bar').style.width='100%';
+ $('#pl-run').hidden=true;$('#pl-sum').hidden=false;$('#sum-score').textContent=`${k} of ${n}`;
+ const txt=`You answered ${k} of ${n} correctly, taking ${(ms/1000).toFixed(1)} seconds per question on average. ${msg}`;$('#sum-txt').textContent=txt;$('#sum-h').focus();
+ speak(`Round complete. ${txt} Press Enter to practise again.`);$('#b-again').focus({preventScroll:true});devOut({type:'braille',text:`${k} ${n}`});renderAllData()}
+function exitLesson(){if(!L)return;clearTimeout(autoT);L=null;$('#player').hidden=true;$('#course-list').hidden=false;devOut({type:'braille',text:''});renderCourses();$('#h-learn').focus();speak('Lesson closed. You are on the lessons page.')}
+async function explainAI(){if(!L||L.done)return;const q=L.qs[L.i],r=L.res[L.i];
+ const p=`${SYS}\n\nLearner profile: ${profileText()}\n\nThe learner is on this question: "${q.say||q.prompt}" Options: ${q.options.map((o,i)=>`${i+1}) ${o}`).join('; ')}. Correct answer: ${q.options[q.answer]}. ${r?`They chose ${q.options[r.pick]}, which is ${r.ok?'right':'wrong'}.`:'They have not answered yet, so do not give the answer away; give a helpful hint instead.'} In under 70 words, explain it in a spoken-friendly way and give one memory trick.`;
+ aiInto($('#pl-ai'),p,$('#b-explain'))}
+
+/* ---------- render ---------- */
+let cur='home';
+function renderHome(){const p=stats(),h=new Date().getHours();const hi=h<12?'Good morning':h<18?'Good afternoon':'Good evening';
+ $('#h-home').textContent=S.name?`${hi}, ${S.name}`:hi;
+ const rc=rec(),c=CN[rc],sk=S.skills[rc];const bm=topMisses(20).find(m=>m.c==='braille');const ch=bm?bm.id.split(':')[1]:'g';
+ $('#home-next').textContent=`Next up: ${c.name}, level ${sk.lvl}. Six questions, about five minutes.${bm?` Your most-missed letter is ${ch.toUpperCase()}.`:''}`;
+ $('#b-resume').innerHTML=`Start ${esc(c.name.toLowerCase())} <kbd>Enter</kbd>`;$('#b-resume').dataset.c=rc;
+ $('#home-cell').innerHTML=cellSVG(BR[ch],'bigcell');$('#home-letter').textContent=ch.toUpperCase();
+ $('#cell-cap').textContent=`${bm?'Letter to practise':'Letter of the day'}: ${ch.toUpperCase()}, ${dotsTxt(BR[ch])}`;
+ const pct=Math.min(1,p.todayMin/S.goal);$('#ring').setAttribute('stroke-dasharray',`${(pct*301.6).toFixed(1)} 302`);
+ $('#st-today').textContent=`${p.todayMin} min`;$('#st-goal').textContent=pct>=1?`Goal of ${S.goal} minutes reached`:`of ${S.goal} minutes, ${S.goal-p.todayMin} to go`;
+ $('#st-streak').textContent=`${p.streak} ${p.streak===1?'day':'days'}`;$('#st-streak2').textContent=p.todayMin?'You have learned today':'Learn today to keep it going';
+ $('#st-acc').textContent=p.acc==null?'No rounds':`${p.acc}%`;$('#st-acc2').textContent=p.acc!=null&&p.prevAcc!=null?`${p.acc>=p.prevAcc?'Up':'Down'} ${Math.abs(p.acc-p.prevAcc)} points on last week`:`${p.rounds} rounds this week`;
+ $('#st-dev').textContent=dev.on?'Connected':'Off';$('#b-dev-home').textContent=dev.on?'Disconnect':'Connect';
+ $('#coach').textContent=coachText(p);
+ $('#home-courses').innerHTML=COURSES.map(c=>`<li><button data-start="${c.id}"><span>${esc(c.name)}</span><small>Level ${S.skills[c.id].lvl} · ${Math.round(S.skills[c.id].m*100)}%</small></button></li>`).join('');
+ $$('.sample-note').forEach(e=>e.hidden=!S.sample);$$('.clear-sample').forEach(e=>e.hidden=!S.sample)}
+function coachText(p){if(!S.sessions.length)return'Finish your first round and I will start spotting your patterns: when you learn best, what feels hard, and what to practise next.';
+ const w=weakest(),parts=[];if(p.acc!=null)parts.push(`This week you answered ${p.acc}% correctly${p.prevAcc!=null?`, ${p.acc>=p.prevAcc?'up':'down'} from ${p.prevAcc}%`:''}.`);
+ if(p.best)parts.push(`Your ${p.best.w} rounds go best, at ${p.best.acc}% correct, so plan new material then.`);
+ const tm=topMisses(1)[0];if(tm)parts.push(`${tm.label} has tripped you up ${tm.n} times; it will come back until it sticks.`);
+ parts.push(`${w.name} is your newest skill at ${Math.round(S.skills[w.id].m*100)}% mastery.`);return parts.join(' ')}
+function renderCourses(){$('#courses').innerHTML=COURSES.map(c=>{const sk=S.skills[c.id],m=Math.round(sk.m*100);const ic=c.id==='braille'?cellSVG([1,2,4,5]):c.id==='math'?'+×':c.id==='words'?'Aa':'H₂O';
+ return `<article class="panel course"><div class="ic" aria-hidden="true">${ic}</div><h2>${esc(c.name)}</h2><p>${esc(c.blurb)}</p><p class="sm"><strong>Level ${sk.lvl} of 3</strong> · ${m}% mastered</p><div class="meter" aria-hidden="true"><i style="width:${m}%"></i></div><button class="btn pri" data-start="${c.id}" aria-label="Start ${esc(c.name)}, level ${sk.lvl}">Start</button></article>`}).join('')}
+function renderProgress(){const p=stats();const hh=$('#h-progress');
+ hh.textContent=!p.total?'Your learning pattern starts with your first round':p.best?`You learn best in the ${p.best.w}: ${p.best.acc}% correct`:`${p.acc??0}% correct this week`;
+ $('#pg-sub').textContent=p.total?`Built from ${p.total} rounds${S.sample?' (sample history)':''}${dev.on?' and your device’s touch timing':''}. It updates after every round you finish.`:'Finish a lesson and this page fills in.';
+ const d=(a,b,unit,lowGood)=>{if(a==null||b==null)return'';const diff=a-b;if(Math.abs(diff)<.05)return'<p class="chg">Same as last week</p>';const good=lowGood?diff<0:diff>0;return `<p class="chg ${good?'up':'dn'}">${diff>0?'Up':'Down'} ${Math.abs(diff).toFixed(unit==='s'?1:0)}${unit==='s'?' s':' points'} on last week</p>`};
+ $('#pg-figs').innerHTML=[
+  ['Correct this week',p.acc==null?'–':p.acc+'%',d(p.acc,p.prevAcc,'pt')],
+  ['Time per answer',p.avgMs?(p.avgMs/1000).toFixed(1)+' s':'–',d(p.avgMs&&p.avgMs/1000,p.prevMs&&p.prevMs/1000,'s',true)],
+  ['Minutes this week',p.weekMin+' min',`<p class="chg mute">Goal ${S.goal*7} min</p>`],
+  ['Streak',`${p.streak} ${p.streak===1?'day':'days'}`,`<p class="chg mute">${p.rounds} rounds in 7 days</p>`]].map(f=>`<div class="panel"><p class="mute">${f[0]}</p><p class="fig-n">${f[1]}</p>${f[2]}</div>`).join('');
+ const max=Math.max(S.goal,...p.days.map(x=>x.min));const wd=['Su','Mo','Tu','We','Th','Fr','Sa'];
+ const cols=$('#pg-cols');cols.innerHTML=p.days.map((x,i)=>`<div class="col${i===13?' today':''}${i%2||i===12?' odd':''}" aria-hidden="true"><span class="v">${x.min||''}</span><i style="height:${Math.max(1,x.min/max*82)}%"></i><span class="d">${i===13?'Today':wd[x.d.getDay()]}</span></div>`).join('');
+ cols.setAttribute('aria-label','Minutes per day, oldest first: '+p.days.map((x,i)=>`${i===13?'today':x.d.toLocaleDateString('en',{weekday:'long'})} ${x.min}`).join(', '));
+ $('#pg-cols-sub').textContent=`Last 14 days · today highlighted · daily goal ${S.goal} minutes`;
+ const row=(l,pc,v,best)=>`<div class="br${best?' best':''}"><span>${esc(l)}</span><span class="bt" aria-hidden="true"><i style="width:${pc}%"></i></span><span class="bv">${esc(v)}</span></div>`;
+ $('#pg-tod').innerHTML=p.B.map(b=>row(`${b.l} (${b.n})`,b.acc||0,b.n?b.acc+'%':'–',p.best&&b.l===p.best.l)).join('')+`<p class="sm mute" style="margin-top:8px">${p.best?`Best: ${p.best.l.toLowerCase()}. Number of rounds in brackets.`:'Needs at least two rounds in a time slot.'}</p>`;
+ $('#pg-mastery').innerHTML=COURSES.map(c=>row(c.name,Math.round(S.skills[c.id].m*100),Math.round(S.skills[c.id].m*100)+'%')).join('');
+ const tm=topMisses(6);$('#pg-miss').innerHTML=tm.length?tm.map(m=>`<li>${esc(m.label)} <span>missed ${m.n}×</span></li>`).join(''):'<li>Nothing yet. Missed questions will appear here.</li>'}
+function renderSlab(){const cells=dev.on?dev.cells:[];$('#slab-cells').innerHTML=(cells.length?cells:[[]]).map(c=>cellSVG(c)).join('');
+ $('#slab-text').textContent=dev.on?(dev.text?`Showing: ${dev.text}`:'Blank'):'Not connected';$('#slab-sr').textContent=dev.on&&dev.text?`Display shows ${dev.text}`:'Display is blank';
+ $('#slab-name').textContent=dev.sim?'Sixdot tactile reader (simulated)':'Your Sixdot device'}
+function renderEvlog(){$('#evlog').innerHTML=dev.log.length?dev.log.map(e=>`<li><span>${esc(e.t)}</span><span class="dir">${e.dir==='in'?'In':'Out'}</span><span>${esc(e.text)}</span></li>`).join(''):'<li><span></span><span></span><span class="mute">Connect the device to see what it sends and receives.</span></li>'}
+function renderDevice(){const pill=$('#dev-pill');pill.textContent=dev.on?'Device on':'Device off';pill.classList.toggle('on',dev.on);
+ $('#b-dev').textContent=dev.on?'Disconnect device':'Connect device';$('#b-dev').classList.toggle('pri',!dev.on);
+ const avg=dev.dwell.length?(dev.dwell.reduce((a,b)=>a+b,0)/dev.dwell.length/1000).toFixed(1)+' s':'–';
+ $('#dev-kv').innerHTML=[['Connection',dev.on?(dev.sim?'Simulated':'Live'):'Not connected'],['Battery',dev.on?dev.battery+'%':'–'],['Firmware',dev.on?dev.fw:'–'],['Average touch time',avg],['Key presses',String(dev.presses)],['Long pauses (over 8 s)',String(dev.hes)]].map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+ renderSlab();renderEvlog();$$('.slab .keys button').forEach(b=>b.disabled=!dev.on)}
+function syncAccess(){const s=S.set;const sw=(id,v)=>{const e=$(id);e.setAttribute('aria-checked',String(v));e.textContent=v?'On':'Off'};
+ sw('#s-speak',s.speak);sw('#s-focus',s.focusRead);sw('#s-auto',s.auto);sw('#s-hc',s.hc);sw('#s-calm',s.calm);
+ $('#s-voice').value=s.voice;$('#s-voice').disabled=!tts;$('#voice-note').textContent=tts?'Natural Claude voice':'Uses your device’s system voice here';
+ $('#s-rate').value=s.rate;$('#o-rate').textContent=(+s.rate).toFixed(1)+'×';
+ const sz={'1':'#sz1','1.25':'#sz2','1.5':'#sz3'}[String(s.scale)]||'#sz1';$(sz).checked=true;
+ if(document.activeElement!==$('#s-name'))$('#s-name').value=S.name;$('#s-goal').value=String(S.goal);
+ const b=$('#b-speak');b.setAttribute('aria-pressed',String(s.speak));$('#b-speak-t').textContent=s.speak?'Speech on':'Speech off';b.setAttribute('aria-label',`Spoken guidance ${s.speak?'on':'off'}`)}
+function applySettings(){const r=document.documentElement;r.style.setProperty('--scale',S.set.scale);r.classList.toggle('hc',!!S.set.hc);r.classList.toggle('calm',!!S.set.calm)}
+function renderAllData(){renderHome();renderCourses();renderProgress()}
+function renderAll(){applySettings();renderAllData();renderDevice();syncAccess();$('#intro').hidden=!S.intro}
+const kt=KEYS.map(k=>`<tr><td><kbd>${esc(k[0])}</kbd></td><td>${esc(k[1])}</td></tr>`).join('');$('#keys-a').innerHTML=kt;$('#keys-d').innerHTML=kt;
+$('#api').textContent=`// Device → Sixdot (from your bridge page or app)
+window.postMessage({ source: "sixdot-device", type: "hello", firmware: "1.4.2" }, "*");
+window.postMessage({ source: "sixdot-device", type: "key", key: 1 }, "*");   // 1-4, "repeat", "next", "exit"
+window.postMessage({ source: "sixdot-device", type: "touch", cell: 0, ms: 1240 }, "*");
+window.postMessage({ source: "sixdot-device", type: "status", battery: 72 }, "*");
+
+// Sixdot → device: listen and forward to your hardware
+window.addEventListener("sixdot:out", e => sendToHardware(e.detail));
+// { type: "braille", text: "g", cells: [[1,2,4,5]] }
+// { type: "haptic", pattern: "one short buzz" }
+
+// Same page? Call it directly:
+window.Sixdot.ingest({ type: "key", key: 2 });`;
+const PRESETS=['Help me remember braille letters A to J','Quiz me with three maths questions','Explain my most-missed item','Make a 10-minute plan for today','What does resilient mean? Use it in a sentence.'];
+$('#presets').innerHTML=PRESETS.map(p=>`<button class="btn" data-ask="${esc(p)}">${esc(p)}</button>`).join('');
+
+/* ---------- routing ---------- */
+const VIEWS=['home','learn','progress','tutor','device','access'];
+const INTRO={home:()=>`Home. ${$('#h-home').textContent}. ${$('#home-next').textContent} Press Enter to start.`,learn:()=>`Lessons. ${COURSES.map(c=>`${c.name}, level ${S.skills[c.id].lvl}`).join('. ')}. Tab to a course and press Enter, or say start braille.`,progress:()=>`Progress. ${$('#h-progress').textContent}. ${coachText(stats())}`,tutor:()=>'AI tutor. Type your question and press Enter, or press the microphone and speak.',device:()=>`Learning device. ${dev.on?'Connected.':'Not connected. Press Connect device to start.'}`,access:()=>'Accessibility settings. Change speech, voice, speed, text size and contrast here.'};
+let first=true;
+function show(v){if(!VIEWS.includes(v))v='home';cur=v;$$('.view').forEach(s=>{s.hidden=s.id!=='v-'+v});$$('.nav a').forEach(a=>{if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ if(v==='home')renderHome();if(v==='progress')renderProgress();if(v==='device')renderDevice();if(v==='access')syncAccess();
+ if(v==='learn'){if(pendingStart&&L){pendingStart=false;showPlayer();return}if(L&&!L.done){$('#course-list').hidden=true;$('#player').hidden=false}else{L=null;$('#player').hidden=true;$('#course-list').hidden=false;renderCourses()}}
+ if(first){first=false;return}
+ window.scrollTo(0,0);const h=$('#h-'+v);if(h)h.focus({preventScroll:true});speak(INTRO[v](),{live:true})}
+function go(v){if(location.hash==='#'+v)show(v);else location.hash=v}
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+/* ---------- voice commands ---------- */
+const NUM={one:1,won:1,first:1,two:2,to:2,too:2,second:2,three:3,tree:3,third:3,four:4,for:4,fourth:4,'1':1,'2':2,'3':3,'4':4};
+function heard(t,on=true){$('#heard').hidden=!on;$('#heard-t').textContent=t}
+function courseFrom(t){return /braille|letter/.test(t)?'braille':/math|number|sum/.test(t)?'math':/word|vocab/.test(t)?'words':/science/.test(t)?'science':null}
+function command(raw){const t=String(raw).toLowerCase().replace(/[.,!?]/g,'').trim();if(!t)return;
+ if(/what can i say|^help$|commands/.test(t))return speak(VOICE_HELP);
+ if(/^(stop|quiet|be quiet|silence)\b/.test(t))return stopSpeech();
+ if(/slower/.test(t)){S.set.rate=Math.max(.7,Math.round((S.set.rate-.1)*10)/10);save();syncAccess();return speak('Speaking slower.')}
+ if(/faster|quicker/.test(t)){S.set.rate=Math.min(1.5,Math.round((S.set.rate+.1)*10)/10);save();syncAccess();return speak('Speaking faster.')}
+ const ask=t.match(/^(?:ask|tutor|question)\s+(.+)/);if(ask){go('tutor');return sendTutor(String(raw).replace(/^\s*\w+\s+/,''))}
+ if(L&&!L.done){
+  if(/repeat|again|say that/.test(t))return repeatQ();
+  if(/^(next|continue|go on)/.test(t))return next();
+  if(/explain|why|hint/.test(t))return explainAI();
+  if(/exit|quit|end lesson|stop lesson/.test(t))return exitLesson();
+  const m=t.match(/^(?:answer|option|number|choose|pick)?\s*(one|won|two|to|too|three|tree|four|for|first|second|third|fourth|[1-4])$/);if(m)return answer(NUM[m[1]]-1,'voice');
+  const q=L.qs[L.i];const idx=q.options.findIndex(o=>{const ol=o.toLowerCase();return t===ol||t.endsWith(' '+ol)||(ol.length>3&&t.includes(ol))});if(idx>=0)return answer(idx,'voice')}
+ const st=t.match(/^(?:start|practi[cs]e|begin|open)\s+(.+)/);if(st){const c=courseFrom(st[1]);if(c)return startLesson(c)}
+ if(/home|start page|main page/.test(t))return go('home');
+ if(/progress|stat|report|how am i doing|pattern/.test(t))return go('progress');
+ if(/disconnect/.test(t)){if(dev.on)toggleDevice();return}
+ if(/connect/.test(t)){if(!dev.on)toggleDevice();return}
+ if(/device|braille display/.test(t))return go('device');
+ if(/tutor|teacher|chat/.test(t))return go('tutor');
+ if(/setting|accessib|contrast|text size/.test(t))return go('access');
+ if(/lesson|learn|course/.test(t))return go('learn');
+ if(/where am i|read (this |the )?page/.test(t))return speak(INTRO[cur]());
+ if(cur==='tutor')return sendTutor(raw);
+ speak(`I heard: ${raw}. Say "what can I say" to hear the commands.`)}
+function startVoice(target){if(!dict){speak('Voice input is not available here. It works in Chrome and in the Claude desktop app. Every feature also works with the keyboard.');return}
+ if(dState==='listening'){const tg=dTarget;dict.stop().then(()=>{if(tg==='tutor')sendTutor()}).catch(()=>{});return}
+ dTarget=target;stopSpeech();dict.start().catch(e=>{heard('',false);if(e&&e.code==='not_granted'){dict=null;speak('Microphone access was declined, so voice input is off. You can keep using the keyboard.')}});heard(target==='tutor'?'Listening for your question…':'Listening for a command…')}
+
+/* ---------- tutor ---------- */
+const chat=[];let tBusy=false;
+function addMsg(role,text){const d=document.createElement('div');d.className='msg '+role;d.innerHTML=`<p class="who">${role==='user'?'You':'Tutor'}</p><p class="tx"></p>`;const tx=d.querySelector('.tx');tx.textContent=text;$('#t-log').appendChild(d);$('#t-log').scrollTop=$('#t-log').scrollHeight;return tx}
+async function sendTutor(text){text=String(text??$('#t-in').value).trim();if(!text||tBusy)return;$('#t-in').value='';
+ if(!ai){addMsg('ai',aiKnown?'AI help is not available in this view.':'The tutor is still starting. Please try again in a moment.');return}
+ chat.push({role:'user',content:text});addMsg('user',text);const b=addMsg('ai','Thinking…');tBusy=true;$('#t-log').setAttribute('aria-busy','true');announce('Tutor is thinking');
+ let rec=chat.slice(-12);while(rec.length&&rec[0].role!=='user')rec=rec.slice(1);const msgs=rec.map((m,i)=>i===0?{role:'user',content:`${SYS}\n\nLearner profile: ${profileText()}\n\nLearner: ${m.content}`}:m);
+ try{const out=await askAI(msgs,t=>{b.textContent=t;$('#t-log').scrollTop=$('#t-log').scrollHeight});b.textContent=out;chat.push({role:'assistant',content:out});speak('Tutor says: '+out)}
+ catch(e){b.textContent=aiErr(e);chat.pop();speak(b.textContent)}finally{tBusy=false;$('#t-log').setAttribute('aria-busy','false')}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const t=e.target.closest('button,[data-start]');if(!t)return;
+ if(t.dataset.start)return startLesson(t.dataset.start);
+ if(t.classList.contains('opt'))return answer(+t.dataset.i,'click');
+ if(t.dataset.ask){go('tutor');return sendTutor(t.dataset.ask)}
+ if(t.dataset.k){ingest({type:'key',key:t.dataset.k});return}
+ if(t.classList.contains('clear-sample')){S.sessions=S.sessions.filter(s=>!s.sample);for(const k of Object.keys(S.misses))if(S.sample)delete S.misses[k];if(!S.sessions.length)S.skills=defaults().skills;S.sample=false;save();renderAllData();speak('Sample history cleared. Your own rounds will build your pattern from here.');return}
+ if(t.classList.contains('sw')){const map={'s-speak':'speak','s-focus':'focusRead','s-auto':'auto','s-hc':'hc','s-calm':'calm'};const k=map[t.id];if(!k)return;S.set[k]=!S.set[k];if(k==='speak'&&!S.set.speak)stopSpeech();applySettings();syncAccess();save();speak(`${t.closest('.set').querySelector('.lab').firstChild.textContent.trim()} ${S.set[k]?'on':'off'}.`)}});
+$('#b-resume').addEventListener('click',()=>startLesson($('#b-resume').dataset.c||'braille'));
+$('#b-exit').addEventListener('click',exitLesson);$('#b-next').addEventListener('click',next);$('#b-repeat').addEventListener('click',repeatQ);$('#b-explain').addEventListener('click',explainAI);
+$('#b-again').addEventListener('click',()=>{const c=L?L.c:'braille';startLesson(c)});$('#b-back').addEventListener('click',()=>{L=null;$('#player').hidden=true;$('#course-list').hidden=false;renderCourses();$('#h-learn').focus();speak(INTRO.learn())});
+$('#b-dev').addEventListener('click',toggleDevice);$('#b-dev-home').addEventListener('click',toggleDevice);
+$('#b-voice').addEventListener('click',()=>startVoice('command'));$('#t-mic').addEventListener('click',()=>startVoice('tutor'));
+$('#b-speak').addEventListener('click',()=>{S.set.speak=!S.set.speak;if(!S.set.speak)stopSpeech();syncAccess();save();if(S.set.speak)speak('Spoken guidance on.');else announce('Spoken guidance off.')});
+$('#t-form').addEventListener('submit',e=>{e.preventDefault();sendTutor()});
+$('#t-in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendTutor()}});
+$('#b-coach').addEventListener('click',()=>aiInto($('#coach-ai'),`${SYS}\n\nLearner profile: ${profileText()}\n\nAs their coach, give today's plan in three short spoken sentences: what to practise, for how long, and one encouraging note based on their pattern.`,$('#b-coach')));
+$('#b-plan').addEventListener('click',()=>aiInto($('#plan-out'),`${SYS}\n\nLearner profile: ${profileText()}\n\nWrite a one-week plan. Exactly seven lines, Monday to Sunday, each starting with the day name and a colon, each under 18 words. Use their best time of day, their daily goal, and their most-missed items. Plain text only.`,$('#b-plan')));
+$('#b-export').addEventListener('click',()=>{const data=JSON.stringify({exported:new Date().toString(),goal:S.goal,skills:S.skills,misses:S.misses,sessions:S.sessions},null,2);
+ navigator.clipboard.writeText(data).then(()=>{$('#export-msg').textContent='Copied. Paste it into your analysis tool or backend.';speak('Learning data copied.',{live:false})}).catch(()=>{$('#export-msg').textContent='Copying was blocked here.'})});
+$('#b-copy-api').addEventListener('click',()=>{navigator.clipboard.writeText($('#api').textContent).then(()=>{$('#copy-msg').textContent='Copied.'}).catch(()=>{$('#copy-msg').textContent='Copying was blocked; select the code and copy it.'})});
+$('#b-test').addEventListener('click',()=>{const was=S.set.speak;S.set.speak=true;speak(`Hello${S.name?' '+S.name:''}. This is how I will sound when I read your lessons.`);S.set.speak=was});
+$('#s-voice').addEventListener('change',e=>{S.set.voice=e.target.value;save();speak('This is my new voice.')});
+$('#s-rate').addEventListener('input',e=>{S.set.rate=+e.target.value;$('#o-rate').textContent=S.set.rate.toFixed(1)+'×'});
+$('#s-rate').addEventListener('change',()=>{save();speak('This is my speed now.')});
+$$('input[name=size]').forEach(r=>r.addEventListener('change',e=>{S.set.scale=+e.target.value;applySettings();save();speak(e.target.parentElement.textContent.trim()+' text.')}));
+$('#s-name').addEventListener('change',e=>{S.name=e.target.value.trim().slice(0,40);save();renderHome()});
+$('#s-goal').addEventListener('change',e=>{S.goal=+e.target.value;save();renderAllData();speak(`Daily goal set to ${S.goal} minutes.`)});
+$('#b-reset').addEventListener('click',()=>{$('#reset-ask').hidden=false;$('#b-reset-no').focus();speak('Delete all lessons, scores and patterns? Choose yes, delete, or keep my data.',{live:false})});
+$('#b-reset-no').addEventListener('click',()=>{$('#reset-ask').hidden=true;$('#b-reset').focus()});
+$('#b-reset-yes').addEventListener('click',()=>{const keep={set:S.set,name:S.name,goal:S.goal};S={...defaults(),...keep,intro:false};L=null;save();renderAll();$('#reset-ask').hidden=true;$('#b-reset').focus();speak('All progress deleted. You are starting fresh.')});
+$('#b-tour').addEventListener('click',()=>{S.set.speak=true;S.intro=false;save();syncAccess();$('#intro').hidden=true;$('#h-home').focus();
+ speak(`Welcome to Sixdot${S.name?', '+S.name:''}. I will read questions and feedback aloud. Use these keys anywhere: H for home, L for lessons, P for progress, T for the AI tutor, D for your learning device, and A for accessibility settings. In a lesson, press 1 to 4 to answer, R to repeat, and N for the next question. Press V to give a voice command, S to stop me talking, and question mark to hear all shortcuts. Press Enter now to start your next lesson.`)});
+$('#b-sr').addEventListener('click',()=>{S.set.speak=false;S.intro=false;stopSpeech();save();syncAccess();$('#intro').hidden=true;$('#h-home').focus();announce('Sixdot’s own voice is off. Your screen reader will read everything. Press A any time to change this.')});
+$('#b-intro-x').addEventListener('click',()=>{S.intro=false;save();$('#intro').hidden=true;$('#main').focus()});
+$('#dlg-x').addEventListener('click',()=>$('#dlg').close());
+document.addEventListener('focusin',e=>{if(!S.set.focusRead||!S.set.speak)return;const el=e.target;if(!el.matches('a,button,input,select,textarea,[tabindex]'))return;
+ let name=el.getAttribute('aria-label')||(el.labels&&el.labels[0]&&el.labels[0].textContent)||el.textContent||'';name=name.replace(/\s+/g,' ').trim();
+ const role=el.getAttribute('role')==='switch'?`, switch, ${el.getAttribute('aria-checked')==='true'?'on':'off'}`:el.tagName==='A'?', link':el.tagName==='BUTTON'?', button':el.type==='range'?`, slider, ${el.value}`:el.tagName==='SELECT'?`, ${el.options[el.selectedIndex].text}`:el.tagName==='H1'||el.tagName==='H2'?', heading':'';
+ if(name)speak(name+role,{live:false})});
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if($('#dlg').open)return;
+ const t=e.target,typing=t.matches('input,textarea,select,[contenteditable]');
+ if(e.key==='Escape'){stopSpeech();if(L&&!L.done&&!typing){exitLesson();e.preventDefault()}return}
+ if(typing)return;const k=e.key.length===1?e.key.toLowerCase():e.key;
+ if(L&&cur==='learn'){if(!L.done){if(/^[1-4]$/.test(k)){answer(+k-1,'key');e.preventDefault();return}if(k==='r'){repeatQ();return}if(k==='n'){next();return}if(k==='e'){explainAI();return}}}
+ if(k==='Enter'&&cur==='home'&&(t===document.body||t.id==='main'||t.id==='h-home')){startLesson($('#b-resume').dataset.c||'braille');e.preventDefault();return}
+ const map={h:'home',l:'learn',p:'progress',t:'tutor',d:'device',a:'access'};
+ if(map[k]){go(map[k]);e.preventDefault();return}
+ if(k==='v'){e.preventDefault();startVoice('command');return}
+ if(k==='s'){stopSpeech();return}
+ if(k==='?'){$('#dlg').showModal();speak('Shortcuts. '+KEYS.map(x=>`${x[0]}: ${x[1]}`).join('. '),{live:false})}});
+
+/* ---------- capabilities ---------- */
+use('tts').then(t=>{tts=t;syncAccess()});
+use('sample').then(s=>{ai=s;aiKnown=true;syncAI()});
+use('dictation').then(d=>{dict=d;if(!d){$('#b-voice').setAttribute('aria-disabled','true');$('#t-mic').setAttribute('aria-disabled','true');return}
+ d.onPartial(({text})=>heard(text||'Listening…'));
+ d.onFinal(({text})=>{if(dTarget==='command'){dTarget='none';d.stop().catch(()=>{});heard(text);command(text)}else if(dTarget==='tutor'){const ta=$('#t-in');ta.value=(ta.value+' '+text).trim()}});
+ d.onState(({state})=>{dState=state;const on=state==='listening';$('#b-voice').setAttribute('aria-pressed',String(on&&dTarget==='command'));$('#t-mic').setAttribute('aria-pressed',String(on&&dTarget==='tutor'));if(!on)setTimeout(()=>heard('',false),900)})});
+Promise.all([use('db'),use('user')]).then(async([db,user])=>{if(!db||!user)return;let id=null;try{id=await user.id()}catch(e){}if(!id)return;
+ let ref;try{ref=db.doc(`data/users/${id}/profile`)}catch(e){return}
+ const to=setTimeout(()=>setStore('Account storage is not reachable yet; progress is saved on this device.'),10000);
+ try{const snap=await ref.get();clearTimeout(to);dref=ref;if(snap.exists&&snap.data()&&snap.data().state){S=merge(snap.data().state);renderAll()}setStore('Progress is saved to your Claude account and follows you to any device.')}
+ catch(e){clearTimeout(to);setStore('Progress is saved on this device only.')}});
+
+/* ---------- boot ---------- */
+function start(data){if(data&&Array.isArray(data.sessions))S=merge(data);renderAll();show(location.hash.slice(1)||'home')}
+try{window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>S)}catch(e){}
+const hot=window.claude&&window.claude.hot;if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data);
+}
+</script>
+</body>
+</html>
